@@ -26,7 +26,7 @@ internal sealed class ClockConfig
 
 internal sealed class AppSettings
 {
-    public const double MinFontSize = 14, MaxFontSize = 60, MinOpacity = 0.2;
+    public const double MinFontSize = 14, MaxFontSize = 100, MinOpacity = 0.2;
 
     public List<ClockConfig> Clocks { get; set; } = [];
     public DisplayMode Mode { get; set; } = DisplayMode.Digital;
