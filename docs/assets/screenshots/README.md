@@ -10,6 +10,7 @@ The files in this folder are ready to publish: real city names, transparent roun
 | `digital-vertical-dark` | Vertical, compact layout |
 | `analog-modern-dark`, `analog-modern-light` | Classic, Roman, Numerals, Minimal and Railway faces |
 | `analog-aged-dark`, `analog-aged-light` | Vintage, Antique, Scratched and Patina faces |
+| `analog-simple-dark`, `analog-simple-light` | Only the face and city, with the UTC offset beside it |
 | `hover-buttons-dark` | The buttons that appear under the mouse |
 | `menu-colors-dark`, `menu-faces-dark` | Colour and clock face menus |
 | `add-clock-dark` | City search results for "san", with the current time in each city |

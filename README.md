@@ -53,23 +53,37 @@ remote PC that is set to another time zone.
 <p>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshots/analog-modern-light.png">
-    <img src="docs/assets/screenshots/analog-modern-dark.png" width="707" alt="Analog clocks with Classic, Roman, Numerals, Minimal and Railway faces, each with a colored rim">
+    <img src="docs/assets/screenshots/analog-modern-dark.png" width="707" alt="Analog clocks with Classic, Roman, Numerals, Minimal and Railway faces">
   </picture>
 </p>
 
 Switch between digital and analog with one click. Every city can have its own color and its own analog face, and
 there are nine to choose from: Classic, Minimal, Numerals, Roman, Railway, Vintage, Antique, Scratched and Patina.
+Each face is pale by day and dark at night.
 
 <p>
-  <img src="docs/assets/screenshots/menu-faces-dark.png" height="400" alt="Menu with a preview of all nine clock faces">
+  <img src="docs/assets/screenshots/menu-faces-dark.png" height="400" alt="Menu showing all nine clock faces by day and by night">
   &nbsp;
   <img src="docs/assets/screenshots/digital-vertical-dark.png" height="400" alt="Five digital clocks stacked vertically">
   &nbsp;
   <img src="docs/assets/screenshots/settings-appearance-dark.png" height="400" alt="Appearance settings: style, layout, theme, font, size and opacity">
 </p>
 
-You can also line the clocks up in a row or a column, use a light or dark theme, change the font and size, and make the
-widget see-through. If the clocks don't fit across your screen, they wrap onto another row.
+You can also line the clocks up in a row or a column, use a light or dark theme, change the font and size. If the clocks
+don't fit across your screen, they wrap onto another row.
+
+## Keep it out of the way
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshots/analog-simple-light.png">
+    <img src="docs/assets/screenshots/analog-simple-dark.png" width="737" alt="Five analog clocks with only the city and its UTC offset below, such as Saigon (UTC+7)">
+  </picture>
+</p>
+
+Show only the face and the city, with the UTC offset beside it if you like. Fade the background until the clocks sit
+straight on your desktop, or make the whole widget see-through so you can read what's behind it. It turns solid again
+when no window is behind it.
 
 ## Small and private
 
@@ -94,6 +108,8 @@ Windows 11.
 - Drag the widget anywhere. It remembers the spot, and goes back there when a disconnected monitor returns.
 - Hold Ctrl and turn the mouse wheel to resize it.
 - Right-click a clock to change its city, color or face, or to move or remove it. You can rename it in Settings.
+- Right-click and choose **Background** to fade or remove the panel behind the clocks. The other looks are in Settings,
+  under Appearance.
 - Closing the widget keeps it in the system tray. Click the tray icon, or run the app again, to bring it back.
 - Turn off **Show seconds** to use even less CPU. The clocks then redraw once a minute instead of every second.
 - New versions download in the background and install the next time ZoneFloat starts. To get one right away, click the
