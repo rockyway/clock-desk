@@ -51,7 +51,7 @@ internal sealed partial class WidgetWindow : Window
         ShowInTaskbar = false;
         if (Settings is { X: { } x, Y: { } y }) Position = new PixelPoint(x, y);
 
-        _trimmer = new MemoryTrimmer(() => _dialog is not null);
+        _trimmer = new MemoryTrimmer(() => _dialog is not null || IsMouseOver());
         _timer.Tick += (_, _) => Tick();
         Opened += (_, _) => { Place(); ApplyOpacity(); Tick(); _trimmer.Request(); };
         PointerEntered += (_, _) =>
@@ -64,7 +64,10 @@ internal sealed partial class WidgetWindow : Window
         {
             _hoverTimer.Stop();
             if (_hoverBar is not null) _hoverBar.IsVisible = false;
+            _trimmer.Request(); // tooltips and buttons under the mouse load several megabytes
         };
+        // The trim after startup comes before everything has loaded, so follow it up once.
+        DispatcherTimer.RunOnce(_trimmer.Request, TimeSpan.FromSeconds(90));
         SizeChanged += (_, _) => Dispatcher.UIThread.Post(Place);
         Win32Properties.AddWndProcHookCallback(this, WndProc);
         Rebuild();
@@ -424,6 +427,7 @@ internal sealed partial class WidgetWindow : Window
     private ContextMenu BuildMenu(ClockCell? cell)
     {
         var menu = new ContextMenu();
+        menu.Closed += (_, _) => _trimmer.Request();
         if (cell is not null)
         {
             var clock = cell.Config;
@@ -500,6 +504,10 @@ internal sealed partial class WidgetWindow : Window
         _clocks.MaxWidth = screen.WorkingArea.Width / screen.Scaling * 0.94;
         _clocks.MaxHeight = screen.WorkingArea.Height / screen.Scaling * 0.88;
     }
+
+    /// <summary>Asks Windows, because IsPointerOver can stay true after a menu closes with the mouse elsewhere.</summary>
+    private bool IsMouseOver() => IsVisible && GetCursorPos(out var mouse)
+        && new PixelRect(Position, PixelSize.FromSize(Bounds.Size, RenderScaling)).Contains(new PixelPoint(mouse.X, mouse.Y));
 
     private void SaveDroppedPosition()
     {

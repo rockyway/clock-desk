@@ -5,14 +5,14 @@ using Avalonia.Threading;
 namespace ZoneFloat.Services;
 
 /// <summary>
-/// Hands memory back to Windows once things go quiet, after startup or a closed dialog. It runs once per
+/// Hands memory back to Windows once things go quiet, after startup, a closed dialog or menu, or the mouse leaving. It runs once per
 /// request and never on a schedule, because pages that are still needed have to be loaded again.
 /// </summary>
 internal sealed partial class MemoryTrimmer
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(3) };
 
-    /// <param name="isBusy">When true the trim is skipped; whatever is open asks again when it closes.</param>
+    /// <param name="isBusy">When true the trim is skipped; whatever is in use asks again when it is done.</param>
     public MemoryTrimmer(Func<bool> isBusy) => _timer.Tick += (_, _) =>
     {
         _timer.Stop();

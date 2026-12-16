@@ -32,6 +32,11 @@
     <None Include="..\..\licenses\*.txt" CopyToOutputDirectory="PreserveNewest" LinkBase="licenses" />
     <InternalsVisibleTo Include="ZoneFloat.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Collect garbage after every 128 KB (hex, without 0x). By default .NET waits for many megabytes on a PC with
+         free memory, so the widget grew by about 1 MB a minute. Only Native AOT builds read this. -->
+    <IlcArg Include="--runtimeopt:GCgen0size=20000" />
+  </ItemGroup>
   <!-- The native libraries ship 100 MB of debug symbols that users do not need. -->
   <Target Name="DropNativeSymbols" AfterTargets="Publish">
     <ItemGroup>
