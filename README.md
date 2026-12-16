@@ -1,62 +1,123 @@
-<img src="docs/design/logo.png" width="96" alt="">
+<p align="center">
+  <img src="docs/design/logo.png" width="112" alt="ZoneFloat logo: a clock split into day and night">
+</p>
 
-# ZoneFloat
+<h1 align="center">ZoneFloat</h1>
 
-A small floating Windows widget that shows the time in several cities at once. It stays on top of other
-windows, including windowed Remote Desktop sessions, and works offline.
+<p align="center">
+  Your team's local times in a small widget that floats on your Windows desktop.
+</p>
 
-![Digital clocks](docs/design/screenshot-digital.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshots/digital-light.png">
+    <img src="docs/assets/screenshots/digital-dark.png" width="748" alt="Digital clocks for Saigon, Singapore, London, New York and San Francisco, each in its own color">
+  </picture>
+</p>
 
-![Analog clocks](docs/design/screenshot-analog.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshots/analog-aged-light.png">
+    <img src="docs/assets/screenshots/analog-aged-dark.png" width="675" alt="Analog clocks with aged dials: Vintage, Antique, Scratched and Patina">
+  </picture>
+</p>
 
-## Use it
+<p align="center">
+  <a href="https://github.com/rockyway/clock-desk/releases/latest"><b>Download for Windows</b></a>
+  · 17 MB · nothing to install
+</p>
 
-Run `ZoneFloat.exe`. Keep the DLLs next to it. Nothing needs installing, and it needs no administrator rights.
+Is it too late to call London? Is it already tomorrow in Singapore? ZoneFloat keeps the answer on screen, above
+your other windows, so you don't have to open a browser tab or count hours on your fingers.
 
-- **Add a clock:** press `+`, type a city (`lon`, `saigon`, `london canada`, `japan`), and press Enter.
-- **Move it:** drag it anywhere. It remembers the spot, and returns there when a disconnected monitor comes back.
-- **Resize it:** hold Ctrl and turn the mouse wheel.
-- **Change a clock:** right-click it to change its city, colour or analog face, or to move or remove it.
-  Rename clocks in Settings.
-- **Mark where you are:** right-click a clock and choose "I am here (main clock)". It gets a pin, and the other
-  clocks then show "Tomorrow", "Yesterday" and hours ahead or behind compared with it, not with the computer.
-- **Day or night:** a sun means 06:00 to 18:00 there, and a moon means night.
-- **Show the buttons:** they appear while the mouse is over the widget. To keep the title bar visible, change
-  it in Settings under Behavior.
-- **Find it again:** closing the widget keeps it in the system tray. Click the tray icon, or run the exe again.
+## Add a city by typing its name
+
+<img align="right" src="docs/assets/screenshots/add-clock-dark.png" width="330" alt="Typing lon lists London, Long Beach and other cities with their current times">
+
+Type a few letters and press Enter. You never need to know a UTC offset or a time zone name, and daylight saving
+time is handled for you.
+
+ZoneFloat knows almost 65,000 cities. It also understands countries ("japan"), older names ("saigon") and a city
+with its region ("london canada"). The list is built in, so search works offline.
+
+<br clear="right">
+
+## See who is awake
+
+A sun or moon on every clock tells you whether it's day or night there. Right-click the city you're in and choose
+**I am here**. From then on the other clocks say "Yesterday" or "Tomorrow" compared with you, even when you work on a
+remote PC that is set to another time zone.
+
+## Make each clock easy to recognize
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshots/analog-modern-light.png">
+    <img src="docs/assets/screenshots/analog-modern-dark.png" width="707" alt="Analog clocks with Classic, Roman, Numerals, Minimal and Railway faces, each with a colored rim">
+  </picture>
+</p>
+
+Switch between digital and analog with one click. Every city can have its own color and its own analog face, and
+there are nine to choose from: Classic, Minimal, Numerals, Roman, Railway, Vintage, Antique, Scratched and Patina.
+
+<p>
+  <img src="docs/assets/screenshots/menu-faces-dark.png" height="400" alt="Menu with a preview of all nine clock faces">
+  &nbsp;
+  <img src="docs/assets/screenshots/digital-vertical-dark.png" height="400" alt="Five digital clocks stacked vertically">
+  &nbsp;
+  <img src="docs/assets/screenshots/settings-appearance-dark.png" height="400" alt="Appearance settings: style, layout, theme, font, size and opacity">
+</p>
+
+You can also line the clocks up in a row or a column, use a light or dark theme, change the font and size, and make the
+widget see-through. If the clocks don't fit across your screen, they wrap onto another row.
+
+## Small and private
+
+ZoneFloat is a native app. With a handful of clocks it shows about 5 to 10 MB in Task Manager and uses less than 1%
+of one CPU core. It has no account, ads or tracking, and it never connects to the internet. Your settings stay in a
+file on your PC.
+
+## Get started
+
+1. [Download the zip](https://github.com/rockyway/clock-desk/releases/latest) and extract it to a folder you'll keep.
+2. Run `ZoneFloat.exe`. You don't need administrator rights.
+3. Move the mouse over the widget and press **+** to add your first city.
+
+The app is signed by PMT Labs LLC. It is built for 64-bit Windows 10 (22H2) and Windows 11, and so far it has only been tested on
+Windows 11.
+
+## Tips
+
+- Drag the widget anywhere. It remembers the spot, and goes back there when a disconnected monitor returns.
+- Hold Ctrl and turn the mouse wheel to resize it.
+- Right-click a clock to change its city, color or face, or to move or remove it. You can rename it in Settings.
+- Closing the widget keeps it in the system tray. Click the tray icon, or run the app again, to bring it back.
+- Turn off **Show seconds** to use even less CPU. The clocks then redraw once a minute instead of every second.
+- To have it ready when you sign in, turn on **Start with Windows** in Settings, under Behavior.
 
 | Shortcut | Action |
 |---|---|
-| Ctrl+N | Add clock |
-| Ctrl+, | Settings |
+| Ctrl+N | Add a clock |
+| Ctrl+D | Switch between digital and analog |
 | Ctrl+T | Always on top |
-| Ctrl+D | Digital or analog |
 | Ctrl+M | Compact mode |
-| Esc | Close the dialog |
+| Ctrl+, | Settings |
+| Esc | Close a dialog |
 
-Showing seconds uses more CPU, because the clocks redraw every second instead of every minute. You can turn
-seconds off in Settings under Appearance.
+Shortcuts work after you click the widget.
 
-Settings are stored in `%LOCALAPPDATA%\ZoneFloat\settings.json`. "Start with Windows" is a per-user registry
-entry. ZoneFloat collects no data and never uses the network.
+### Working over Remote Desktop
 
-Windows cannot show the widget above a full-screen Remote Desktop session reliably. Run ZoneFloat inside the
-remote session as well, or use a windowed session.
+A full-screen Remote Desktop session can cover the widget on your own PC. Use a windowed session, or copy ZoneFloat
+to the remote PC and run it there too.
 
-## Build it
+## Build it yourself
 
-You need the .NET 10 SDK and the Visual Studio C++ build tools ("Desktop development with C++").
+ZoneFloat is written in C# with .NET 10 and [Avalonia](https://avaloniaui.net), and compiled with Native AOT. See the
+[development guide](docs/guides/development.md).
 
-```powershell
-dotnet test
-.\tools\publish.ps1   # Native AOT build: artifacts\win-x64 and artifacts\ZoneFloat-win-x64.zip
-```
+## Credits
 
-To run a development build without touching your real settings, set `ZONEFLOAT_DATA` to another folder first.
-
-To refresh the city list, download `cities5000.txt`, `countryInfo.txt` and `admin1CodesASCII.txt` from
-[GeoNames](https://download.geonames.org/export/dump/) and run `python tools/build_cities.py <folder>`.
-
-## Licences
-
-City data © [GeoNames](https://www.geonames.org), CC BY 4.0. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+City data © [GeoNames](https://www.geonames.org), used under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Libraries and their licenses are listed in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

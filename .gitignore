@@ -9,3 +9,6 @@ artifacts/
 !.env.example
 .claude/settings.local.json
 .claude/worktrees/
+
+# Code signing credentials: never commit
+/signing/

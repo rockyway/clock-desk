@@ -7,6 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Version>1.0.0</Version>
     <Product>ZoneFloat</Product>
+    <Company>PMT Labs LLC</Company>
     <ApplicationIcon>Assets\zonefloat.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PublishAot>true</PublishAot>
@@ -22,6 +23,7 @@
     <EmbeddedResource Include="Assets\cities.tsv.gz" LogicalName="cities.tsv.gz" />
     <EmbeddedResource Include="Assets\zonefloat.ico" LogicalName="zonefloat.ico" />
     <None Include="..\..\THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Link="THIRD-PARTY-NOTICES.md" />
+    <None Include="..\..\licenses\*.txt" CopyToOutputDirectory="PreserveNewest" LinkBase="licenses" />
     <InternalsVisibleTo Include="ZoneFloat.Tests" />
   </ItemGroup>
   <!-- The native libraries ship 100 MB of debug symbols that users do not need. -->

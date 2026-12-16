@@ -9,12 +9,13 @@ database (https://www.geonames.org), licensed under Creative Commons Attribution
 
 ## Libraries
 
-| Library | Licence | Source |
+The full license texts are in the `licenses` folder.
+
+| Library | License | Source |
 |---|---|---|
 | Avalonia | MIT | https://github.com/AvaloniaUI/Avalonia |
-| SkiaSharp | MIT | https://github.com/mono/SkiaSharp |
-| Skia | BSD-3-Clause | https://skia.org |
-| HarfBuzz / HarfBuzzSharp | MIT | https://github.com/harfbuzz/harfbuzz |
+| SkiaSharp, with Skia and its dependencies | MIT, BSD-3-Clause and others | https://github.com/mono/SkiaSharp |
+| HarfBuzzSharp, with HarfBuzz | MIT | https://github.com/mono/SkiaSharp |
 | ANGLE | BSD-3-Clause | https://chromium.googlesource.com/angle/angle |
 | MicroCom | MIT | https://github.com/kekekeks/MicroCom |
-| .NET runtime | MIT | https://github.com/dotnet/runtime |
+| .NET runtime | MIT and others | https://github.com/dotnet/runtime |
