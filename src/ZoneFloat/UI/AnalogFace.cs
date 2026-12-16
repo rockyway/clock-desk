@@ -16,24 +16,24 @@ internal sealed class AnalogFace : Control
     /// <summary>Faces with a smaller radius leave out the minute marks, which would only blur.</summary>
     private const double MinuteMarkRadius = 64;
 
+    private const double SymbolRadius = 0.085;
+
     private static readonly Point Center = default, SymbolCenter = new(0, 0.42);
     private static readonly Geometry Moon = Crescent();
     private static readonly Design?[] Designs = new Design?[Enum.GetValues<FaceStyle>().Length];
 
     private readonly Design _design;
-    private readonly IPen? _accentRim;
     private readonly IImmutableBrush? _accentByDay, _accentByNight;
     private DateTime? _time;
     private bool _seconds;
 
-    /// <param name="accent">The clock's own colour, for the rim and second hand. Null keeps the style's colours.</param>
+    /// <param name="accent">The clock's own colour, for the second hand only, so the face keeps its own design.</param>
     public AnalogFace(FaceStyle style = FaceStyle.Classic, IImmutableBrush? accent = null)
     {
         _design = DesignFor(style);
         if (accent is null) return;
-        _accentRim = new ImmutablePen(accent, 0.07);
-        // The rim sits on the widget, but the second hand sits on the face, which may be pale in the
-        // dark theme and dark in the light one. Use the shade of the same colour that suits the face.
+        // The face may be pale in the dark theme and dark in the light one, so use the shade of the
+        // same colour that suits the face.
         var color = ClockColor.All.FirstOrDefault(c => c.OnDark == accent || c.OnLight == accent);
         _accentByDay = color?.OnLight ?? accent;
         _accentByNight = color?.OnDark ?? accent;
@@ -61,8 +61,8 @@ internal sealed class AnalogFace : Control
         using var _ = context.PushTransform(
             Matrix.CreateScale(r, r) * Matrix.CreateTranslation(Bounds.Width / 2, Bounds.Height / 2));
 
-        var edge = _accentRim is null ? 0.985 : 0.965;
-        var rim = _accentRim ?? look.Rim;
+        const double edge = 0.985;
+        var rim = look.Rim;
         var worn = _design.Wear.Length > 0;
         context.DrawEllipse(look.Dial ?? look.Face, worn ? null : rim, Center, edge, edge);
         foreach (var wear in _design.Wear) context.DrawGeometry(night ? wear.Night : wear.Day, null, wear.Shape);
@@ -73,13 +73,20 @@ internal sealed class AnalogFace : Control
         foreach (var chip in _design.Chips) context.DrawGeometry(night ? chip.Night : chip.Day, null, chip.Shape);
         if (_time is not { } t) return;
 
-        if (night) context.DrawGeometry(look.Symbol, null, Moon);
-        else context.DrawEllipse(look.Symbol, null, SymbolCenter, 0.085, 0.085);
-
         var second = (night ? _accentByNight : _accentByDay) ?? look.Second;
         var minutes = t.Minute + t.Second / 60.0;
-        Turn((t.Hour % 12 + minutes / 60) * 30, _design.HourHand, look.Ink);
-        Turn(minutes * 6, _design.MinuteHand, look.Ink);
+        double hourAngle = (t.Hour % 12 + minutes / 60) * 30, minuteAngle = minutes * 6;
+        // Placed once a minute, for the middle of that minute, so that it never creeps along with the seconds.
+        var placedFor = _seconds ? t.Minute + 0.5 : t.Minute;
+        var place = Polar(SymbolAngle((t.Hour % 12 + placedFor / 60) * 30, Clearance(_design.HourHand),
+            placedFor * 6, Clearance(_design.MinuteHand)), SymbolCenter.Y) - SymbolCenter;
+        using (context.PushTransform(Matrix.CreateTranslation(place.X, place.Y)))
+        {
+            if (night) context.DrawGeometry(look.Symbol, null, Moon);
+            else context.DrawEllipse(look.Symbol, null, SymbolCenter, SymbolRadius, SymbolRadius);
+        }
+        Turn(hourAngle, _design.HourHand, look.Ink);
+        Turn(minuteAngle, _design.MinuteHand, look.Ink);
         if (_seconds) Turn(t.Second * 6, _design.SecondHand, second);
         context.DrawEllipse(_seconds ? second : look.Ink, null, Center, 0.08, 0.08);
         context.DrawEllipse(look.Face, null, Center, 0.028, 0.028);
@@ -89,6 +96,29 @@ internal sealed class AnalogFace : Control
             using var turn = context.PushTransform(Rotation(degrees));
             context.DrawGeometry(brush, null, hand);
         }
+    }
+
+    /// <summary>How many degrees the sun or moon must keep from the middle of a hand, given the hand's widest part.</summary>
+    private static double Clearance(Geometry hand)
+    {
+        const double gap = 0.045; // the moon is a little wider than the sun, and the minute hand moves within a minute
+        return Math.Asin(Math.Min(1, (hand.Bounds.Width / 2 + SymbolRadius + gap) / SymbolCenter.Y)) * 180 / Math.PI;
+    }
+
+    /// <summary>
+    /// Where the sun or moon goes, in degrees clockwise from 12: at 6 o'clock, or as near to it as the
+    /// hour and minute hands allow. The second hand is ignored, because it has moved on a moment later.
+    /// </summary>
+    internal static double SymbolAngle(double hour, double hourClearance, double minute, double minuteClearance)
+    {
+        const double home = 180;
+        double[] places = [home, hour - hourClearance, hour + hourClearance, minute - minuteClearance, minute + minuteClearance];
+        return places.Where(p => IsClear(p, hour, hourClearance) && IsClear(p, minute, minuteClearance))
+            .MinBy(p => Apart(p, home));
+
+        static bool IsClear(double place, double hand, double clearance) => Apart(place, hand) >= clearance - 1e-6;
+
+        static double Apart(double a, double b) => Math.Abs(Math.IEEERemainder(a - b, 360));
     }
 
     // ---- Styles. Each is built the first time a clock uses it, then shared by every clock that does.

@@ -24,7 +24,11 @@ internal sealed partial class WidgetWindow : Window
     private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly List<ClockCell> _cells = [];
     private readonly MemoryTrimmer _trimmer;
+    private WindowsBehind? _behind;
     private WrapPanel? _clocks;
+    private Border? _root;
+    private DateTime _previewUntil;
+    private int _checkedMinute;
     private Control? _hoverBar;
     private Window? _dialog;
     private string? _notice;
@@ -48,7 +52,7 @@ internal sealed partial class WidgetWindow : Window
 
         _trimmer = new MemoryTrimmer(() => _dialog is not null);
         _timer.Tick += (_, _) => Tick();
-        Opened += (_, _) => { Place(); Tick(); _trimmer.Request(); };
+        Opened += (_, _) => { Place(); ApplyOpacity(); Tick(); _trimmer.Request(); };
         PointerEntered += (_, _) =>
         {
             _hoverTimer.Stop();
@@ -79,7 +83,8 @@ internal sealed partial class WidgetWindow : Window
         };
         WrapToScreen(HomeScreen());
         _cells.Clear();
-        foreach (var config in Settings.Clocks) _cells.Add(new ClockCell(config, Settings, palette));
+        var headerWidth = Settings.Clocks.Select(c => ClockCell.HeaderWidth(c, Settings)).DefaultIfEmpty().Max();
+        foreach (var config in Settings.Clocks) _cells.Add(new ClockCell(config, Settings, palette, headerWidth));
         clocks.Children.AddRange(_cells);
 
         var body = new StackPanel();
@@ -100,14 +105,13 @@ internal sealed partial class WidgetWindow : Window
             body.Children.Add(add);
         }
 
-        var root = new Border
+        var root = _root = new Border
         {
-            Background = palette.Back,
-            BorderBrush = palette.Line,
+            Background = Palette.Fade(palette.Back, Settings.BackgroundOpacity),
+            BorderBrush = Palette.Fade(palette.Line, Settings.BackgroundOpacity),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(4, Settings.Compact ? 3 : 2, 4, Settings.Compact ? 3 : 6),
-            Opacity = Settings.Opacity,
             MinWidth = _hoverBar is null ? 0 : _app.Updates.ReadyVersion is null ? 148 : 174, // room for the buttons over a single small clock
             Child = _hoverBar is null ? body : new Panel { Children = { body, _hoverBar } },
         };
@@ -118,7 +122,23 @@ internal sealed partial class WidgetWindow : Window
             BuildMenu(CellAt(e.Source)).Open(root);
         };
         Content = root;
+        ApplyOpacity();
         Tick();
+    }
+
+    private void ApplyOpacity()
+    {
+        var watch = IsVisible && Settings.SolidOverDesktop && Settings.Opacity < 1;
+        if (watch && _behind is null && TryGetPlatformHandle() is { } handle) _behind = new WindowsBehind(handle.Handle, ApplyOpacity);
+        _behind?.Watch(watch);
+        var solid = watch && DateTime.UtcNow >= _previewUntil && _behind?.Any() == false;
+        _root!.Opacity = solid ? 1 : Settings.Opacity;
+    }
+
+    public void PreviewOpacity()
+    {
+        _previewUntil = DateTime.UtcNow.AddSeconds(1.5);
+        _behind?.CheckIn(TimeSpan.FromSeconds(1.6));
     }
 
     private Border HoverBar(Palette palette) => new()
@@ -204,6 +224,12 @@ internal sealed partial class WidgetWindow : Window
         var main = _cells.Find(c => c.Config.IsMain && c.Zone is not null);
         foreach (var cell in _cells) cell.Update(now, main);
         if (!IsVisible) return;
+        // Once a minute, along with the hands, in case Windows did not announce a change behind the widget.
+        if (now.Minute != _checkedMinute)
+        {
+            _checkedMinute = now.Minute;
+            ApplyOpacity();
+        }
         // Wake just after the next change on screen, so an idle widget does no other work.
         var period = Settings.ShowSeconds ? TimeSpan.TicksPerSecond : TimeSpan.TicksPerMinute;
         _timer.Interval = TimeSpan.FromTicks(period - now.Ticks % period) + TimeSpan.FromMilliseconds(5);
@@ -221,6 +247,12 @@ internal sealed partial class WidgetWindow : Window
     private void ToggleCompact()
     {
         Settings.Compact = !Settings.Compact;
+        _app.Commit();
+    }
+
+    private void ToggleFaceAndCityOnly()
+    {
+        Settings.FaceAndCityOnly = !Settings.FaceAndCityOnly;
         _app.Commit();
     }
 
@@ -264,6 +296,7 @@ internal sealed partial class WidgetWindow : Window
     {
         if (!IsVisible) Show();
         Place();
+        ApplyOpacity();
         Tick();
         Activate();
     }
@@ -279,6 +312,7 @@ internal sealed partial class WidgetWindow : Window
         _dialog?.Close();
         _timer.Stop();
         Hide();
+        ApplyOpacity();
         _trimmer.Request();
     }
 
@@ -352,6 +386,9 @@ internal sealed partial class WidgetWindow : Window
         }
         Add("Add clock…", () => OpenAddClock(), Key.N);
         Check("Analog clocks", Settings.Mode == DisplayMode.Analog, ToggleMode, Key.D);
+        if (Settings.Mode == DisplayMode.Analog)
+            Check("Only face and city", Settings.FaceAndCityOnly, ToggleFaceAndCityOnly);
+        menu.Items.Add(ClockStyleMenu.Background(Settings, _app.Commit));
         Check("Compact", Settings.Compact, ToggleCompact, Key.M);
         Check("Always on top", Settings.AlwaysOnTop, ToggleTopmost, Key.T);
         Add("Settings…", OpenSettings, Key.OemComma);
@@ -371,7 +408,7 @@ internal sealed partial class WidgetWindow : Window
             return item;
         }
 
-        void Check(string text, bool on, Action action, Key key)
+        void Check(string text, bool on, Action action, Key? key = null)
         {
             var item = Add(text, action, key);
             item.ToggleType = MenuItemToggleType.CheckBox;
@@ -424,6 +461,7 @@ internal sealed partial class WidgetWindow : Window
         (Settings.X, Settings.Y) = (corner.X, corner.Y);
         _app.ScheduleSave();
         Place();
+        ApplyOpacity();
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -438,6 +476,7 @@ internal sealed partial class WidgetWindow : Window
 
     private IntPtr WndProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (message == WindowsBehind.ShellMessage) _behind?.OnShellMessage(wParam);
         switch (message)
         {
             case WmEnterSizeMove:

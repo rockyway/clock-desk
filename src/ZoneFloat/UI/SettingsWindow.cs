@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using ZoneFloat.Models;
 using ZoneFloat.Services;
 
@@ -16,69 +17,115 @@ internal sealed class SettingsWindow : Window
 
     private readonly App _app;
     private readonly StackPanel _clocks = new() { Spacing = 6 };
+    private readonly Action _addClock;
+    private int _tab;
 
     private AppSettings S => _app.Settings;
 
     public SettingsWindow(App app, Action addClock)
     {
         _app = app;
+        _addClock = addClock;
         Title = "ZoneFloat settings";
         Icon = App.Icon;
         Width = 480;
-        Height = 600;
+        Height = 690;
         MinWidth = 400;
         MinHeight = 320;
-        ShowInTaskbar = false;
+        ShowInTaskbar = true; // so that it can be found again after Minimize
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Ui.SetUpDialog(this);
+        TitleBarTabs.SetUp(this);
+        Build();
+        // Posted, because the theme buttons are themselves part of what is replaced.
+        ActualThemeVariantChanged += (_, _) => Dispatcher.UIThread.Post(Build);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        // A maximized window reaches past the screen on every side.
+        if (change.Property == OffScreenMarginProperty) Padding = OffScreenMargin;
+    }
+
+    private void Build()
+    {
 
         var add = new Button { Content = "Add clock…", Margin = new Thickness(0, 6, 0, 0) };
-        add.Click += (_, _) => addClock();
+        add.Click += (_, _) => _addClock();
         FillClocks();
 
-        Content = new TabControl
+        (_clocks.Parent as Panel)?.Children.Remove(_clocks);
+        Control[] pages =
+        [
+            Page(_clocks, add),
+            Page(
+                Heading("Clock"),
+                Choice("Clock style", ["Digital", "Analog"], (int)S.Mode, i => S.Mode = (DisplayMode)i),
+                Choice("Layout", ["Horizontal", "Vertical"], (int)S.Layout, i => S.Layout = (LayoutChoice)i),
+                FontChoice(),
+                Range("Size", AppSettings.MinFontSize, AppSettings.MaxFontSize, S.FontSize, v => $"{v:0}", v => S.FontSize = Math.Round(v)),
+                Heading("Window"),
+                Choice("Theme", ["System", "Light", "Dark"], (int)S.Theme, i => S.Theme = (ThemeChoice)i),
+                Range("Background", 0, 1, S.BackgroundOpacity, v => $"{v * 100:0}%", v => S.BackgroundOpacity = Math.Round(v, 2)),
+                Range("Opacity", AppSettings.MinOpacity, 1, S.Opacity, v => $"{v * 100:0}%", v =>
+                {
+                    S.Opacity = Math.Round(v, 2);
+                    _app.PreviewOpacity();
+                }),
+                Toggle("Solid when no window is behind", S.SolidOverDesktop, v => S.SolidOverDesktop = v,
+                    "Uses the opacity above only while the clocks cover another window."),
+                Heading("Time and date"),
+                Choice("UTC offset", ["Off", "By city", "Below"], !S.ShowOffset ? 0 : S.OffsetByCity ? 1 : 2,
+                    i => (S.ShowOffset, S.OffsetByCity) = (i > 0, i == 1)),
+                Toggle("24-hour time", S.Use24Hour, v => S.Use24Hour = v),
+                Toggle("Show seconds", S.ShowSeconds, v => S.ShowSeconds = v,
+                    "Uses more CPU: clocks redraw every second instead of every minute."),
+                Toggle("Show date", S.ShowDate, v => S.ShowDate = v),
+                Toggle("Show digital time under analog clocks", S.ShowTimeUnderAnalog, v => S.ShowTimeUnderAnalog = v),
+                Toggle("Show only the face and city on analog clocks", S.FaceAndCityOnly, v => S.FaceAndCityOnly = v,
+                    "Hides the time and date, whatever is chosen above. An offset by the city stays.")),
+            Page(
+                Toggle("Always on top", S.AlwaysOnTop, v => S.AlwaysOnTop = v),
+                Toggle("Show the title bar only under the mouse", S.AutoHideTitleBar, v => S.AutoHideTitleBar = v),
+                Toggle("Compact (never show the title bar; right-click for the menu)", S.Compact, v => S.Compact = v),
+                Toggle("Closing the widget keeps it in the tray", S.CloseToTray, v => S.CloseToTray = v),
+                StartupToggle(),
+                Toggle("Update automatically", S.AutoUpdate, v => S.AutoUpdate = v,
+                    "Asks GitHub for a new version when ZoneFloat starts and once a day. It does not go online for anything else."),
+                UpdateStatus(),
+                new TextBlock
+                {
+                    Text = "City data © GeoNames, CC BY 4.0", FontSize = 12, Margin = new Thickness(0, 16, 0, 0),
+                    Foreground = Palette.Current.Muted,
+                }),
+        ];
+        var bar = TitleBarTabs.Create(this, ["Clocks", "Appearance", "Behavior"], _tab, Select);
+        DockPanel.SetDock(bar, Dock.Top);
+        var body = new Panel();
+        body.Children.AddRange(pages);
+        Select(_tab);
+        Content = new DockPanel { Children = { bar, body } };
+
+        void Select(int tab)
         {
-            Margin = new Thickness(8),
-            Items =
-            {
-                Tab("Clocks", _clocks, add),
-                Tab("Appearance",
-                    Choice("Clock style", ["Digital", "Analog"], (int)S.Mode, i => S.Mode = (DisplayMode)i),
-                    Choice("Layout", ["Horizontal", "Vertical"], (int)S.Layout, i => S.Layout = (LayoutChoice)i),
-                    Choice("Theme", ["Same as Windows", "Light", "Dark"], (int)S.Theme, i => S.Theme = (ThemeChoice)i),
-                    FontChoice(),
-                    Range("Size", AppSettings.MinFontSize, AppSettings.MaxFontSize, S.FontSize, v => $"{v:0}", v => S.FontSize = Math.Round(v)),
-                    Range("Opacity", AppSettings.MinOpacity, 1, S.Opacity, v => $"{v * 100:0}%", v => S.Opacity = Math.Round(v, 2)),
-                    Toggle("24-hour time", S.Use24Hour, v => S.Use24Hour = v),
-                    Toggle("Show seconds", S.ShowSeconds, v => S.ShowSeconds = v,
-                        "Uses more CPU: clocks redraw every second instead of every minute."),
-                    Toggle("Show date", S.ShowDate, v => S.ShowDate = v),
-                    Toggle("Show UTC offset", S.ShowOffset, v => S.ShowOffset = v),
-                    Toggle("Show digital time under analog clocks", S.ShowTimeUnderAnalog, v => S.ShowTimeUnderAnalog = v)),
-                Tab("Behavior",
-                    Toggle("Always on top", S.AlwaysOnTop, v => S.AlwaysOnTop = v),
-                    Toggle("Show the title bar only under the mouse", S.AutoHideTitleBar, v => S.AutoHideTitleBar = v),
-                    Toggle("Compact (never show the title bar; right-click for the menu)", S.Compact, v => S.Compact = v),
-                    Toggle("Closing the widget keeps it in the tray", S.CloseToTray, v => S.CloseToTray = v),
-                    StartupToggle(),
-                    Toggle("Update automatically", S.AutoUpdate, v => S.AutoUpdate = v,
-                        "Asks GitHub for a new version when ZoneFloat starts and once a day. It does not go online for anything else."),
-                    UpdateStatus(),
-                    new TextBlock
-                    {
-                        Text = "City data © GeoNames, CC BY 4.0", FontSize = 12, Margin = new Thickness(0, 16, 0, 0),
-                        Foreground = Palette.Current.Muted,
-                    }),
-            },
-        };
+            _tab = tab;
+            for (var i = 0; i < pages.Length; i++) pages[i].IsVisible = i == tab;
+        }
     }
 
-    private static TabItem Tab(string title, params Control[] rows)
+    private static ScrollViewer Page(params Control[] rows)
     {
-        var panel = new StackPanel { Spacing = 6, Margin = new Thickness(4, 12, 16, 12) };
+        var panel = new StackPanel { Margin = new Thickness(16, rows[0] is TextBlock ? 4 : 16, 16, 16) };
         panel.Children.AddRange(rows);
-        return new TabItem { Header = new TextBlock { Text = title, FontSize = 16 }, Content = new ScrollViewer { Content = panel } };
+        return new ScrollViewer { Content = panel };
     }
+
+    private static TextBlock Heading(string text) => new()
+    {
+        Text = text, FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = Palette.Current.Muted,
+        Margin = new Thickness(0, 12, 0, 4),
+    };
 
     private void FillClocks()
     {
@@ -147,18 +194,35 @@ internal sealed class SettingsWindow : Window
     private static Control Row(string label, Control editor)
     {
         AutomationProperties.SetName(editor, label);
+        editor.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(editor, 1);
         return new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("120,*"),
-            MinHeight = 34,
+            ColumnDefinitions = new ColumnDefinitions("108,256"),
+            Height = 36,
             Children = { new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }, editor },
         };
     }
 
-    private Control Choice(string label, string[] options, int selected, Action<int> set)
+    /// <summary>Up to three options lie side by side, so each is one click away. Longer lists use a dropdown.</summary>
+    private Control Choice(string label, string[] options, int selected, Action<int> set) =>
+        options.Length <= 3 ? Buttons(label, options, selected, set) : Dropdown(label, options, selected, set);
+
+    private Control Buttons(string label, string[] options, int selected, Action<int> set) =>
+        Row(label, Segments.Create(label, options, selected, i =>
+        {
+            set(i);
+            _app.Commit();
+        }));
+
+    private Control Dropdown(string label, string[] options, int selected, Action<int> set)
     {
-        var box = new ComboBox { ItemsSource = options, SelectedIndex = selected, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var box = new ComboBox
+        {
+            ItemsSource = options, SelectedIndex = selected, Width = 256, Height = 28, MinHeight = 28,
+            FontSize = 13, Padding = new Thickness(10, 0, 0, 0), CornerRadius = new CornerRadius(6),
+            VerticalContentAlignment = VerticalAlignment.Center,
+        };
         box.SelectionChanged += (_, _) =>
         {
             if (box.SelectedIndex < 0) return;
@@ -173,16 +237,19 @@ internal sealed class SettingsWindow : Window
         var installed = FontManager.Current.SystemFonts.Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var fonts = MonoFonts.Where(installed.Contains).ToList();
         if (!fonts.Contains(S.FontFamily)) fonts.Insert(0, S.FontFamily);
-        return Choice("Font", [.. fonts], fonts.IndexOf(S.FontFamily), i => S.FontFamily = fonts[i]);
+        return Dropdown("Font", [.. fonts], fonts.IndexOf(S.FontFamily), i => S.FontFamily = fonts[i]);
     }
 
     private Control Range(string label, double min, double max, double value, Func<double, string> format, Action<double> set)
     {
         var text = new TextBlock
         {
-            Text = format(value), Width = 44, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+            Text = format(value), FontSize = 13, Width = 48, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
         };
         var slider = new Slider { Minimum = min, Maximum = max, Value = value, VerticalAlignment = VerticalAlignment.Center };
+        // The theme's own measurements leave a loose gap around every slider.
+        slider.Resources["SliderPreContentMargin"] = slider.Resources["SliderPostContentMargin"] = new GridLength(8);
+        slider.Resources["SliderHorizontalThumbWidth"] = slider.Resources["SliderHorizontalThumbHeight"] = 16.0;
         AutomationProperties.SetName(slider, label);
         slider.ValueChanged += (_, e) =>
         {
@@ -232,11 +299,11 @@ internal sealed class SettingsWindow : Window
             if (updates.ReadyVersion is null) await updates.CheckAsync();
             else _app.RestartToUpdate();
         };
-        updates.Changed += Show;
-        Closed += (_, _) => updates.Changed -= Show;
-        Show();
         DockPanel.SetDock(button, Dock.Left);
-        return new DockPanel { Margin = new Thickness(0, 6, 0, 0), Children = { button, status } };
+        var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0), Children = { button, status } };
+        row.AttachedToVisualTree += (_, _) => { updates.Changed += Show; Show(); };
+        row.DetachedFromVisualTree += (_, _) => updates.Changed -= Show;
+        return row;
 
         void Show()
         {

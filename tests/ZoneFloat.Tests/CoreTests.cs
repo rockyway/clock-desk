@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia;
 using ZoneFloat.Models;
 using ZoneFloat.Services;
+using ZoneFloat.UI;
 
 namespace ZoneFloat.Tests;
 
@@ -25,6 +26,16 @@ public class ClockServiceTests
         Assert.Equal(time, ClockService.FormatTime(r.Time, true, true));
         Assert.Equal(offset, ClockService.FormatOffset(r.Offset));
     }
+
+    [Theory]
+    [InlineData(420, "UTC+7")]
+    [InlineData(-480, "UTC-8")]
+    [InlineData(0, "UTC+0")]
+    [InlineData(345, "UTC+5:45")]
+    [InlineData(-210, "UTC-3:30")]
+    [InlineData(840, "UTC+14")]
+    public void Short_offset_has_no_needless_zeros(int minutes, string expected) =>
+        Assert.Equal(expected, ClockService.FormatShortOffset(TimeSpan.FromMinutes(minutes)));
 
     [Theory]
     [InlineData("Asia/Tokyo", "America/New_York", 1, "Tomorrow, 16 Jul")]
@@ -125,6 +136,7 @@ public sealed class SettingsStoreTests : IDisposable
     {
         var s = AppSettings.CreateDefault();
         s.Clocks.Add(new ClockConfig { Label = "HQ", City = "Tokyo, Japan", TimeZoneId = "Asia/Tokyo", Color = "Teal", Face = FaceStyle.Roman });
+        (s.BackgroundOpacity, s.FaceAndCityOnly, s.SolidOverDesktop, s.OffsetByCity) = (0, true, false, true);
         (s.Mode, s.Layout, s.Theme, s.X, s.Y, s.FontSize, s.AlwaysOnTop) =
             (DisplayMode.Analog, LayoutChoice.Vertical, ThemeChoice.Light, -1200, 40, 32, false);
         Assert.Null(new SettingsStore(_folder).Save(s));
@@ -227,4 +239,22 @@ public class PlacementTests
     }
 
     private static PixelPoint Place(PixelRect window) => Placement.Fit(window, Placement.HomeScreen(window, Screens));
+}
+
+public class AnalogFaceTests
+{
+    [Fact]
+    public void The_sun_or_moon_is_never_under_the_hour_or_minute_hand()
+    {
+        const double hourGap = 30, minuteGap = 25;
+        for (var m = 0; m < 720; m++)
+        {
+            double hour = m / 2.0, minute = m % 60 * 6, place = AnalogFace.SymbolAngle(hour, hourGap, minute, minuteGap);
+            Assert.True(Apart(place, hour) >= hourGap - 0.001 && Apart(place, minute) >= minuteGap - 0.001, $"covered at minute {m}");
+            Assert.True(Apart(place, 180) <= hourGap + minuteGap, $"too far from 6 o'clock at minute {m}");
+            if (Apart(180, hour) >= hourGap && Apart(180, minute) >= minuteGap) Assert.Equal(180, place);
+        }
+
+        static double Apart(double a, double b) => Math.Abs(Math.IEEERemainder(a - b, 360));
+    }
 }

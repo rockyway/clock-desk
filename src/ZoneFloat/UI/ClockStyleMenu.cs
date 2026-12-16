@@ -53,19 +53,38 @@ internal static class ClockStyleMenu
         var menu = new MenuItem { Header = "Clock face" };
         foreach (var face in Enum.GetValues<FaceStyle>())
         {
-            var preview = new AnalogFace(face, ClockColor.Find(clock.Color)?.Current) { Width = 44, Height = 44 };
-            preview.Update(new DateTime(2026, 1, 1, 10, 9, 0), false);
             var header = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 Spacing = 10,
                 Children =
                 {
-                    preview,
+                    // Each face looks different by day and by night, so show both.
+                    Preview(face, 10),
+                    Preview(face, 22),
                     new TextBlock { Text = face.ToString(), VerticalAlignment = VerticalAlignment.Center },
                 },
             };
             menu.Items.Add(Option(header, clock.Face == face, () => clock.Face = face, changed));
+        }
+        return menu;
+    }
+
+    private static AnalogFace Preview(FaceStyle face, int hour)
+    {
+        var preview = new AnalogFace(face) { Width = 44, Height = 44 };
+        preview.Update(new DateTime(2026, 1, 1, hour, 9, 0), false);
+        return preview;
+    }
+
+    public static MenuItem Background(AppSettings settings, Action changed)
+    {
+        var menu = new MenuItem { Header = "Background" };
+        foreach (var percent in new[] { 100, 75, 50, 25, 0 })
+        {
+            var text = percent switch { 100 => "Solid", 0 => "None", _ => $"{percent}%" };
+            menu.Items.Add(Option(new TextBlock { Text = text }, Math.Abs(settings.BackgroundOpacity * 100 - percent) < 0.5,
+                () => settings.BackgroundOpacity = percent / 100.0, changed));
         }
         return menu;
     }

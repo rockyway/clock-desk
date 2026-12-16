@@ -35,11 +35,23 @@ internal sealed class AppSettings
     public string FontFamily { get; set; } = "Cascadia Mono";
     public double FontSize { get; set; } = 26;
     public double Opacity { get; set; } = 1;
+
+    /// <summary>Ignores <see cref="Opacity"/> while only the desktop is behind the widget.</summary>
+    public bool SolidOverDesktop { get; set; } = true;
+
+    /// <summary>The panel behind the clocks only, from 0 (none) to 1. The clocks themselves stay solid.</summary>
+    public double BackgroundOpacity { get; set; } = 1;
     public bool Use24Hour { get; set; } = true;
     public bool ShowSeconds { get; set; } = true;
     public bool ShowDate { get; set; } = true;
     public bool ShowOffset { get; set; } = true;
+
+    /// <summary>Puts the offset after the city, as in "Saigon (UTC+7)", instead of on its own line.</summary>
+    public bool OffsetByCity { get; set; }
     public bool ShowTimeUnderAnalog { get; set; } = true;
+
+    /// <summary>Analog clocks show nothing but the face and the city name, whatever the other Show options say.</summary>
+    public bool FaceAndCityOnly { get; set; }
     public bool Compact { get; set; }
 
     /// <summary>Shows the title bar only while the mouse is over the widget.</summary>
@@ -76,6 +88,7 @@ internal sealed class AppSettings
         if (string.IsNullOrWhiteSpace(FontFamily)) FontFamily = "Cascadia Mono";
         FontSize = Math.Clamp(FontSize, MinFontSize, MaxFontSize);
         Opacity = Math.Clamp(Opacity, MinOpacity, 1);
+        BackgroundOpacity = Math.Clamp(BackgroundOpacity, 0, 1);
         if (!Enum.IsDefined(Mode)) Mode = DisplayMode.Digital;
         if (!Enum.IsDefined(Layout)) Layout = LayoutChoice.Horizontal;
         if (!Enum.IsDefined(Theme)) Theme = ThemeChoice.Dark;

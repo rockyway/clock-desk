@@ -51,6 +51,10 @@ internal static class ClockService
     public static string FormatOffset(TimeSpan offset) =>
         $"UTC{(offset < TimeSpan.Zero ? '-' : '+')}{offset.Duration().ToString(@"hh\:mm", Culture)}";
 
+    /// <summary>The offset without needless zeros: UTC+7, UTC-8, UTC+5:45.</summary>
+    public static string FormatShortOffset(TimeSpan offset) =>
+        $"UTC{(offset < TimeSpan.Zero ? '-' : '+')}{offset.Duration().ToString(offset.Minutes == 0 ? "%h" : @"h\:mm", Culture)}";
+
     public static string DayWord(int difference) => difference switch
     {
         0 => "Today",

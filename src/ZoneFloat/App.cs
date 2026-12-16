@@ -3,7 +3,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Styling;
-using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using ZoneFloat.Models;
 using ZoneFloat.Services;
@@ -33,7 +32,7 @@ internal sealed class App : Application
     public override void Initialize()
     {
         Name = "ZoneFloat";
-        Styles.Add(new FluentTheme());
+        Styles.Add(Palette.ControlTheme());
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -74,6 +73,9 @@ internal sealed class App : Application
         _widget.Rebuild();
         ScheduleSave();
     }
+
+    /// <summary>Shows the chosen opacity for a moment, even where the widget would be solid.</summary>
+    public void PreviewOpacity() => _widget.PreviewOpacity();
 
     public void ScheduleSave()
     {
