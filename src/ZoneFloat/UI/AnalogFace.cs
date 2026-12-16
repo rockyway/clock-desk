@@ -268,7 +268,7 @@ internal sealed class AnalogFace : Control
         {
             for (var h = 0; h < 12; h++)
             {
-                s.Numeral(h * 30, RomanNumerals[h], 0.60, 0.82);
+                s.Numeral(h * 30, RomanNumerals[h], 0.62, 0.82, 0.72);
                 s.Bar(h * 30, 0.87, 0.94, 0.04);
             }
             s.Loop(Center, 0.87, 0.012);
@@ -531,9 +531,10 @@ internal sealed class AnalogFace : Control
             Stroke(Rotation(degrees), x, x, from, to, width);
 
         /// <summary>A Roman numeral with its feet towards the centre, and a serif line along top and bottom.</summary>
-        public void Numeral(double degrees, string numeral, double from, double to)
+        public void Numeral(double degrees, string numeral, double from, double to, double narrow = 1)
         {
-            const double thick = 0.042, thin = 0.022, gap = 0.028, serif = 0.02;
+            // narrow < 1 squeezes the numeral sideways so wide ones (VIII) don't touch their neighbours.
+            double thick = 0.042 * narrow, thin = 0.022 * narrow, gap = 0.028 * narrow, serif = 0.02;
             var turn = Rotation(degrees);
             var width = numeral.Sum(Advance) - gap;
             var x = -width / 2;
@@ -554,10 +555,10 @@ internal sealed class AnalogFace : Control
                 }
                 x += w + gap;
             }
-            Stroke(turn, 0, 0, from, from + serif, width + 0.03);
-            Stroke(turn, 0, 0, to - serif, to, width + 0.03);
+            Stroke(turn, 0, 0, from, from + serif, width + 0.03 * narrow);
+            Stroke(turn, 0, 0, to - serif, to, width + 0.03 * narrow);
 
-            static double Advance(char c) => c == 'I' ? thick + gap : 0.135 + gap;
+            double Advance(char c) => c == 'I' ? thick + gap : (0.135 + 0.028) * narrow;
         }
 
         /// <summary>A mark whose width changes from its inner to its outer end.</summary>

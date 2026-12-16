@@ -47,7 +47,7 @@ internal sealed class ClockCell : Border
         Child = stack;
         if (analog)
         {
-            _face = new AnalogFace(config.Face, color) { Width = faceSize, Height = faceSize, Margin = new Thickness(0, 0, 0, 5) };
+            _face = new AnalogFace(config.Face, color) { Width = faceSize, Height = faceSize, Margin = new Thickness(0, 0, 0, settings.Compact ? 0 : 5) };
             stack.Children.Add(_face);
         }
         var labelSize = LabelSize(settings);
