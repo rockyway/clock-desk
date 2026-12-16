@@ -39,11 +39,26 @@ internal sealed class AnalogFace : Control
         _accentByNight = color?.OnDark ?? accent;
     }
 
+    /// <summary>Without a second hand, the hands move to the next minute during the last seconds of this one.</summary>
+    public const int GlideSeconds = 3;
+
+    /// <summary>How often the picture is redrawn while the hands glide: about 30 times a second.</summary>
+    public const long FrameTicks = TimeSpan.TicksPerSecond / 30;
+
+    /// <returns>How far the hands have moved towards the next minute, from 0 to 1, easing in and out.</returns>
+    private static double Glide(DateTime t)
+    {
+        var x = Math.Clamp((t.Second + t.Millisecond / 1000.0 - (60 - GlideSeconds)) / GlideSeconds, 0, 1);
+        return x * x * (3 - 2 * x);
+    }
+
     /// <param name="time">Null draws an empty face, for a clock whose time zone is unknown.</param>
     public void Update(DateTime? time, bool seconds)
     {
-        // Without a second hand the picture changes once a minute, so repaint only then.
-        var step = seconds ? TimeSpan.TicksPerSecond : TimeSpan.TicksPerMinute;
+        // Without a second hand the picture changes once a minute, so repaint only then,
+        // except while the hands glide to the next minute.
+        var step = seconds ? TimeSpan.TicksPerSecond
+            : time is { Second: >= 60 - GlideSeconds } ? FrameTicks : TimeSpan.TicksPerMinute;
         if (time is { } t) time = new DateTime(t.Ticks - t.Ticks % step);
         if (time == _time && seconds == _seconds) return;
         _time = time;
@@ -74,7 +89,7 @@ internal sealed class AnalogFace : Control
         if (_time is not { } t) return;
 
         var second = (night ? _accentByNight : _accentByDay) ?? look.Second;
-        var minutes = t.Minute + t.Second / 60.0;
+        var minutes = _seconds ? t.Minute + t.Second / 60.0 : t.Minute + Glide(t);
         double hourAngle = (t.Hour % 12 + minutes / 60) * 30, minuteAngle = minutes * 6;
         // Placed once a minute, for the middle of that minute, so that it never creeps along with the seconds.
         var placedFor = _seconds ? t.Minute + 0.5 : t.Minute;

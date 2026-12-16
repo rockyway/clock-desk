@@ -235,7 +235,15 @@ internal sealed partial class WidgetWindow : Window
         }
         // Wake just after the next change on screen, so an idle widget does no other work.
         var period = Settings.ShowSeconds ? TimeSpan.TicksPerSecond : TimeSpan.TicksPerMinute;
-        _timer.Interval = TimeSpan.FromTicks(period - now.Ticks % period) + TimeSpan.FromMilliseconds(5);
+        var wait = period - now.Ticks % period;
+        if (Settings.Mode == DisplayMode.Analog && !Settings.ShowSeconds)
+        {
+            // The analog hands glide to the next minute over its last seconds: wake for that, then once a frame.
+            var glide = TimeSpan.TicksPerMinute - AnalogFace.GlideSeconds * TimeSpan.TicksPerSecond;
+            var into = now.Ticks % TimeSpan.TicksPerMinute;
+            wait = into >= glide ? Math.Min(AnalogFace.FrameTicks, wait) : glide - into;
+        }
+        _timer.Interval = TimeSpan.FromTicks(wait) + TimeSpan.FromMilliseconds(5);
         _timer.Start();
     }
 
