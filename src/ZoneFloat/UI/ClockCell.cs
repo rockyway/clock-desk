@@ -56,6 +56,8 @@ internal sealed class ClockCell : Border
         var header = new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 5, HorizontalAlignment = HorizontalAlignment.Center,
+            // A big label has empty line space above its letters, which makes it look halfway to the next face.
+            Margin = analog ? new Thickness(0, -labelSize * 0.2, 0, 0) : default,
         };
         if (config.IsMain)
         {

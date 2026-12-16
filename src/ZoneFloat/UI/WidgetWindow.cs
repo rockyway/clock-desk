@@ -87,7 +87,7 @@ internal sealed partial class WidgetWindow : Window
         foreach (var config in Settings.Clocks) _cells.Add(new ClockCell(config, Settings, palette, headerWidth));
         // In a column the label sits close to the next face, so leave a gap to show which face it belongs to.
         if (clocks.Orientation == Orientation.Vertical)
-            foreach (var cell in _cells) cell.Margin = new Thickness(0, 0, 0, Settings.Compact ? 8 : 12);
+            foreach (var cell in _cells) cell.Margin = new Thickness(0, 0, 0, (Settings.Compact ? 8 : 12) + Math.Max(0, Settings.FontSize - 30) * 0.3);
         clocks.Children.AddRange(_cells);
 
         var body = new StackPanel();
