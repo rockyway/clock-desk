@@ -1,0 +1,179 @@
+using System.Diagnostics;
+using System.Globalization;
+using Avalonia;
+using ZoneFloat.Models;
+using ZoneFloat.Services;
+
+namespace ZoneFloat.Tests;
+
+public class ClockServiceTests
+{
+    private static ClockReading Read(string zone, string utc, string local = "Etc/UTC") =>
+        ClockService.Read(ClockService.FindZone(zone)!,
+            DateTimeOffset.Parse(utc + "Z", CultureInfo.InvariantCulture), ClockService.FindZone(local));
+
+    [Theory]
+    [InlineData("Europe/London", "2026-03-29T00:59:59", "00:59:59", "UTC+00:00")]
+    [InlineData("Europe/London", "2026-03-29T01:00:00", "02:00:00", "UTC+01:00")]
+    [InlineData("America/New_York", "2026-11-01T05:59:59", "01:59:59", "UTC-04:00")]
+    [InlineData("America/New_York", "2026-11-01T06:00:00", "01:00:00", "UTC-05:00")]
+    [InlineData("Asia/Kathmandu", "2026-07-15T12:00:00", "17:45:00", "UTC+05:45")]
+    [InlineData("America/St_Johns", "2026-01-15T12:00:00", "08:30:00", "UTC-03:30")]
+    public void Handles_dst_and_fractional_offsets(string zone, string utc, string time, string offset)
+    {
+        var r = Read(zone, utc);
+        Assert.Equal(time, ClockService.FormatTime(r.Time, true, true));
+        Assert.Equal(offset, ClockService.FormatOffset(r.Offset));
+    }
+
+    [Theory]
+    [InlineData("Asia/Tokyo", "America/New_York", 1, "Tomorrow, 16 Jul")]
+    [InlineData("America/New_York", "Asia/Tokyo", -1, "Yesterday, 15 Jul")]
+    [InlineData("Asia/Seoul", "Asia/Tokyo", 0, "Thu, 16 Jul")]
+    public void Compares_the_day_with_the_computer(string zone, string local, int days, string text)
+    {
+        var r = Read(zone, "2026-07-15T20:00:00", local);
+        Assert.Equal(days, r.DayDifference);
+        Assert.Equal(text, ClockService.FormatDate(r, true));
+    }
+
+    [Fact]
+    public void Day_difference_works_across_new_year() =>
+        Assert.Equal(1, Read("Asia/Tokyo", "2026-12-31T20:00:00").DayDifference);
+
+    [Fact]
+    public void Twelve_hour_time_shows_noon_and_midnight()
+    {
+        Assert.Equal("12:05 AM", ClockService.FormatTime(new DateTime(2026, 1, 1, 0, 5, 0), false, false));
+        Assert.Equal("12:05 PM", ClockService.FormatTime(new DateTime(2026, 1, 1, 12, 5, 0), false, false));
+    }
+
+    [Fact]
+    public void Unknown_zone_is_null() => Assert.Null(ClockService.FindZone("Mars/Olympus"));
+}
+
+public class CitySearchTests
+{
+    private static readonly CitySearch Search = new();
+
+    [Theory]
+    [InlineData("singapore", "Asia/Singapore")]
+    [InlineData("LOND", "Europe/London")]
+    [InlineData("london, canada", "America/Toronto")]
+    [InlineData("london kentucky", "America/New_York")]
+    [InlineData("são paulo", "America/Sao_Paulo")]
+    [InlineData("sao paulo", "America/Sao_Paulo")]
+    [InlineData("đà nẵng", "Asia/Ho_Chi_Minh")]
+    [InlineData("saigon", "Asia/Ho_Chi_Minh")]
+    [InlineData("japan", "Asia/Tokyo")]
+    [InlineData("uk", "Europe/London")]
+    [InlineData("Europe/Paris", "Europe/Paris")]
+    [InlineData("utc", "Etc/UTC")]
+    public void First_result_is_the_expected_place(string query, string zone) =>
+        Assert.Equal(zone, Search.Find(query)[0].TimeZoneId);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" , ")]
+    [InlineData("zzzzqqq")]
+    public void No_match_is_empty(string query) => Assert.Empty(Search.Find(query));
+
+    [Fact]
+    public void Every_city_has_a_zone_windows_knows()
+    {
+        Assert.True(Search.Cities.Count >= 30_000);
+        var unknown = Search.Cities.Select(c => c.TimeZoneId).Distinct().Where(z => ClockService.FindZone(z) is null).ToList();
+        Assert.Empty(unknown);
+    }
+
+    [Fact]
+    public void Search_is_fast()
+    {
+        Search.Find("warm up");
+        var watch = Stopwatch.StartNew();
+        foreach (var q in new[] { "l", "lon", "london canada", "zzzz" }) Search.Find(q);
+        Assert.True(watch.ElapsedMilliseconds < 400, $"4 searches took {watch.ElapsedMilliseconds} ms");
+    }
+}
+
+public sealed class SettingsStoreTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "zonefloat-" + Guid.NewGuid());
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+    }
+
+    [Fact]
+    public void Saved_settings_come_back()
+    {
+        var s = AppSettings.CreateDefault();
+        s.Clocks.Add(new ClockConfig { Label = "HQ", City = "Tokyo, Japan", TimeZoneId = "Asia/Tokyo" });
+        (s.Mode, s.Layout, s.Theme, s.X, s.Y, s.FontSize, s.AlwaysOnTop) =
+            (DisplayMode.Analog, LayoutChoice.Vertical, ThemeChoice.Light, -1200, 40, 32, false);
+        Assert.Null(new SettingsStore(_folder).Save(s));
+
+        var (loaded, problem) = new SettingsStore(_folder).Load();
+        Assert.Null(problem);
+        Assert.Equivalent(s, loaded, strict: true);
+    }
+
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("""{"mode":"Sundial"}""")]
+    public void Damaged_file_is_backed_up_and_reset(string content)
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(Path.Combine(_folder, "settings.json"), content);
+        var (loaded, problem) = new SettingsStore(_folder).Load();
+        Assert.NotNull(problem);
+        Assert.Single(loaded.Clocks);
+        Assert.Equal(content, File.ReadAllText(Directory.GetFiles(_folder, "settings.damaged-*.json").Single()));
+    }
+
+    [Fact]
+    public void Out_of_range_values_are_repaired()
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(Path.Combine(_folder, "settings.json"),
+            """{"clocks":[null,{"label":null}],"fontSize":9999,"opacity":0}""");
+        var (s, problem) = new SettingsStore(_folder).Load();
+        Assert.Null(problem);
+        Assert.Equal("", Assert.Single(s.Clocks).Label);
+        Assert.Equal((AppSettings.MaxFontSize, AppSettings.MinOpacity), (s.FontSize, s.Opacity));
+    }
+
+    [Fact]
+    public void Failed_save_is_reported()
+    {
+        File.WriteAllText(_folder, "a file where the folder should be");
+        try { Assert.NotNull(new SettingsStore(_folder).Save(new AppSettings())); }
+        finally { File.Delete(_folder); }
+    }
+}
+
+public class PlacementTests
+{
+    private static readonly PixelRect[] Screens = [new(0, 0, 1920, 1080), new(1920, 0, 2560, 1440)];
+
+    [Theory]
+    [InlineData(100, 100, 100, 100)] // already visible
+    [InlineData(2000, 1300, 2000, 1240)] // off the bottom of the second screen
+    [InlineData(-5000, 50, 0, 50)] // on a monitor that is gone
+    public void Keeps_the_widget_on_a_screen(int x, int y, int expectedX, int expectedY) =>
+        Assert.Equal(new PixelPoint(expectedX, expectedY), Place(new PixelRect(x, y, 500, 200)));
+
+    [Fact]
+    public void A_wide_widget_belongs_to_the_screen_holding_its_corner()
+    {
+        // Mostly on the second screen, but dropped with its corner on the first.
+        var widget = new PixelRect(1800, 0, 1500, 200);
+        Assert.Equal(Screens[0], Placement.HomeScreen(widget, Screens));
+        Assert.Equal(new PixelPoint(420, 0), Place(widget));
+    }
+
+    private static PixelPoint Place(PixelRect window) => Placement.Fit(window, Placement.HomeScreen(window, Screens));
+}

@@ -1,0 +1,68 @@
+using System.Globalization;
+using ZoneFloat.Models;
+
+namespace ZoneFloat.Services;
+
+/// <param name="DayDifference">-1 yesterday, 0 today, 1 tomorrow, relative to the computer's date.</param>
+internal readonly record struct ClockReading(DateTime Time, TimeSpan Offset, TimeSpan FromLocal, int DayDifference);
+
+internal static class ClockService
+{
+    private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
+
+    /// <summary>Zones Windows has no mapping for, with one that keeps the same time today.</summary>
+    private static readonly Dictionary<string, string> Equivalents = new()
+    {
+        ["Asia/Urumqi"] = "Asia/Dhaka", // UTC+6, no DST
+        ["America/Ciudad_Juarez"] = "America/Denver", // follows US Mountain Time
+        ["America/Coyhaique"] = "America/Punta_Arenas", // UTC-3 all year since 2025
+    };
+
+    /// <returns>Null when Windows does not know the zone.</returns>
+    public static TimeZoneInfo? FindZone(string id) =>
+        id == ClockConfig.LocalZone ? TimeZoneInfo.Local
+        : TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) ? zone
+        : Equivalents.TryGetValue(id, out var same) && TimeZoneInfo.TryFindSystemTimeZoneById(same, out zone) ? zone
+        : null;
+
+    public static ClockReading Read(TimeZoneInfo zone, DateTimeOffset utcNow, TimeZoneInfo? local = null)
+    {
+        var there = TimeZoneInfo.ConvertTime(utcNow, zone);
+        var here = TimeZoneInfo.ConvertTime(utcNow, local ?? TimeZoneInfo.Local);
+        return new ClockReading(there.DateTime, there.Offset, there.Offset - here.Offset,
+            (there.Date - here.Date).Days);
+    }
+
+    public static string FormatTime(DateTime time, bool use24Hour, bool seconds) =>
+        time.ToString((use24Hour, seconds) switch
+        {
+            (true, true) => "HH:mm:ss",
+            (true, false) => "HH:mm",
+            (false, true) => "hh:mm:ss tt",
+            (false, false) => "hh:mm tt",
+        }, Culture);
+
+    public static string FormatOffset(TimeSpan offset) =>
+        $"UTC{(offset < TimeSpan.Zero ? '-' : '+')}{offset.Duration().ToString(@"hh\:mm", Culture)}";
+
+    public static string DayWord(int difference) => difference switch
+    {
+        0 => "Today",
+        > 0 => "Tomorrow",
+        _ => "Yesterday",
+    };
+
+    /// <summary>The weekday is swapped for "Tomorrow" or "Yesterday" when the date differs from the computer's.</summary>
+    public static string FormatDate(ClockReading r, bool showDate) =>
+        !showDate ? (r.DayDifference == 0 ? "" : DayWord(r.DayDifference))
+        : r.DayDifference == 0 ? r.Time.ToString("ddd, d MMM", Culture)
+        : $"{DayWord(r.DayDifference)}, {r.Time.ToString("d MMM", Culture)}";
+
+    public static string FormatDifference(TimeSpan fromLocal)
+    {
+        if (fromLocal == TimeSpan.Zero) return "Same time as this computer";
+        var d = fromLocal.Duration();
+        var text = d.Minutes == 0 ? $"{(int)d.TotalHours} h" : $"{(int)d.TotalHours} h {d.Minutes} min";
+        return $"{text} {(fromLocal > TimeSpan.Zero ? "ahead of" : "behind")} this computer";
+    }
+}

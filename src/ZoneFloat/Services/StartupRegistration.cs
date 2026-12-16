@@ -1,0 +1,41 @@
+using Microsoft.Win32;
+
+namespace ZoneFloat.Services;
+
+/// <summary>"Start with Windows" for the current user. The registry entry itself is the stored preference.</summary>
+internal static class StartupRegistration
+{
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", ValueName = "ZoneFloat";
+
+    public static bool IsEnabled
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            return key?.GetValue(ValueName) is string;
+        }
+    }
+
+    /// <returns>Null on success, otherwise a message for the user.</returns>
+    public static string? Set(bool enabled)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+            if (enabled) key.SetValue(ValueName, $"\"{Environment.ProcessPath}\"");
+            else key.DeleteValue(ValueName, throwOnMissingValue: false);
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return $"Start with Windows could not be changed: {e.Message}";
+        }
+    }
+
+    /// <summary>Repoints the entry after the portable exe has been moved.</summary>
+    public static void RepairPath()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+        if (key?.GetValue(ValueName) is string path && !File.Exists(path.Trim('"'))) Set(true);
+    }
+}

@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ZoneFloat/ZoneFloat.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ZoneFloat.Tests/ZoneFloat.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,11 @@
+bin/
+obj/
+artifacts/
+.vs/
+.idea/
+*.user
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+.claude/worktrees/
