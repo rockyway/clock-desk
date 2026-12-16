@@ -94,6 +94,13 @@ internal sealed class SettingsWindow : Window
                 Toggle("Update automatically", S.AutoUpdate, v => S.AutoUpdate = v,
                     "Asks GitHub for a new version when ZoneFloat starts and once a day. It does not go online for anything else."),
                 UpdateStatus(),
+                Heading("Chime"),
+                ChimeToggle(),
+                Range("Volume", 0, 1, S.ChimeVolume, v => $"{v * 100:0}%", v => S.ChimeVolume = Math.Round(v, 2)),
+                Toggle("Quiet hours", S.QuietHours, v => S.QuietHours = v, "No chime at night, or whenever you choose below."),
+                Dropdown("Quiet from", Hours(), S.QuietFrom, i => S.QuietFrom = i),
+                Dropdown("Quiet until", Hours(), S.QuietUntil, i => S.QuietUntil = i),
+                PlayChime(),
                 new TextBlock
                 {
                     Text = "City data © GeoNames, CC BY 4.0", FontSize = 12, Margin = new Thickness(0, 16, 0, 0),
@@ -283,6 +290,35 @@ internal sealed class SettingsWindow : Window
             _app.Commit();
         };
         return box;
+    }
+
+    private string[] Hours() =>
+        [.. Enumerable.Range(0, 24).Select(h => ClockService.FormatTime(DateTime.MinValue.AddHours(h), S.Use24Hour, false))];
+
+    private Control ChimeToggle()
+    {
+        var box = Toggle("Chime every hour", S.Chime, v => S.Chime = v,
+            "Plays a melody and strikes the hour, like an old wall clock. Follows the clock marked \"I am here\". To stop it, press Ctrl+Alt+S or the button on the widget.");
+        box.AttachedToVisualTree += (_, _) => { _app.ChimeChanged += Show; Show(); };
+        box.DetachedFromVisualTree += (_, _) => _app.ChimeChanged -= Show;
+        return box;
+
+        void Show() => box.IsChecked = S.Chime;
+    }
+
+    private Control PlayChime()
+    {
+        var button = new Button { Margin = new Thickness(0, 6, 0, 0) };
+        button.Click += (_, _) =>
+        {
+            if (_app.IsChiming) _app.StopChime();
+            else _app.PlayChime();
+        };
+        button.AttachedToVisualTree += (_, _) => { _app.ChimeChanged += Show; Show(); };
+        button.DetachedFromVisualTree += (_, _) => _app.ChimeChanged -= Show;
+        return button;
+
+        void Show() => button.Content = _app.IsChiming ? "Stop" : "Play now";
     }
 
     private Control UpdateStatus()

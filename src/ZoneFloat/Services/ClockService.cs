@@ -23,6 +23,16 @@ internal static class ClockService
         ["America/Coyhaique"] = "America/Punta_Arenas", // UTC-3 all year since 2025
     };
 
+    private static readonly TimeSpan TestShift =
+        ShiftTo(Environment.GetEnvironmentVariable("ZONEFLOAT_NOW"), DateTimeOffset.Now);
+
+    /// <summary>The time every clock and the chime go by. Only a test copy with ZONEFLOAT_NOW set differs from the real time.</summary>
+    public static DateTimeOffset UtcNow => DateTimeOffset.UtcNow + TestShift;
+
+    /// <summary>How far to move the clock so that it starts at a time of day such as 14:59:50.</summary>
+    internal static TimeSpan ShiftTo(string? time, DateTimeOffset now) =>
+        TimeOnly.TryParse(time, Culture, out var start) ? start.ToTimeSpan() - now.TimeOfDay : TimeSpan.Zero;
+
     /// <returns>Null when Windows does not know the zone.</returns>
     public static TimeZoneInfo? FindZone(string id) =>
         id == ClockConfig.LocalZone ? TimeZoneInfo.Local

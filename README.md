@@ -72,6 +72,15 @@ Each face is pale in the light theme and dark in the dark theme.
 You can also line the clocks up in a row or a column, use a light or dark theme, change the font and size. If the clocks
 don't fit across your screen, they wrap onto another row.
 
+## Hear the hour
+
+Turn on **Chime every hour** in Settings, under Behavior, or from the tray icon. ZoneFloat then plays the Westminster
+melody and strikes the hour, like an old wall clock: three ping-pongs at three o'clock. It follows the city marked
+**I am here** and stays quiet from 22:00 to 07:00, unless you choose other hours.
+
+In a meeting? While it plays, press **Ctrl+Alt+S** in any app, or the mute button on the widget. The next hour chimes as
+usual.
+
 ## Keep it out of the way
 
 <p>
@@ -123,9 +132,10 @@ Windows 11.
 | Ctrl+T | Always on top |
 | Ctrl+M | Compact mode |
 | Ctrl+, | Settings |
+| Ctrl+Alt+S | Stop the chime that is playing |
 | Esc | Close a dialog |
 
-Shortcuts work after you click the widget.
+Shortcuts work after you click the widget. Ctrl+Alt+S works in any app, but only while a chime plays.
 
 ### Working over Remote Desktop
 

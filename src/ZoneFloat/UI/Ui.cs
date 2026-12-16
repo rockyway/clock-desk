@@ -12,7 +12,7 @@ internal static class Ui
 
     public const string Add = "", Settings = "", Minimize = "", Close = "",
         Analog = "", Digital = "", Up = "", Down = "", Remove = "", Style = "\uE790",
-        Pin = "\uE707", Sun = "\uE706", Moon = "\uE708", Update = "\uE896";
+        Pin = "\uE707", Sun = "\uE706", Moon = "\uE708", Update = "\uE896", Mute = "\uE74F";
 
     /// <summary>A missing font falls through to the next one in the list.</summary>
     public static FontFamily Mono(string preferred) => new($"{preferred}, Cascadia Mono, Consolas, Courier New");

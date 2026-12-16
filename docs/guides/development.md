@@ -48,6 +48,15 @@ back when you're done.
 Set `ZONEFLOAT_DATA` to an empty folder before you start the app. The copy then keeps its settings there and runs
 alongside the ZoneFloat you use every day. Without it, settings go to `%APPDATA%\ZoneFloat\settings.json`.
 
+To test something that depends on the time, such as the hourly chime, also set `ZONEFLOAT_NOW` to a time of day on this
+computer. The copy starts at that time and its clocks run on from there:
+
+```powershell
+$env:ZONEFLOAT_DATA = "$env:TEMP\zonefloat-test"
+$env:ZONEFLOAT_NOW = '14:59:50'   # three o'clock comes after 10 seconds
+dotnet run --project src\ZoneFloat
+```
+
 "Start with Windows" is a registry entry for the current user, so a test copy shares it with your everyday one.
 
 ## Update the city list

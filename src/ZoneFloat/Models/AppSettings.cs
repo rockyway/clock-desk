@@ -60,6 +60,15 @@ internal sealed class AppSettings
     public bool CloseToTray { get; set; } = true;
     public bool AutoUpdate { get; set; } = true;
 
+    /// <summary>Plays a melody and strikes the hour, on the hour.</summary>
+    public bool Chime { get; set; }
+    public double ChimeVolume { get; set; } = 0.5;
+
+    /// <summary>No chime from <see cref="QuietFrom"/> up to, but not including, <see cref="QuietUntil"/>.</summary>
+    public bool QuietHours { get; set; } = true;
+    public int QuietFrom { get; set; } = 22;
+    public int QuietUntil { get; set; } = 7;
+
     /// <summary>Where the user last dropped the widget, in physical pixels. Null until it is first moved.</summary>
     public int? X { get; set; }
     public int? Y { get; set; }
@@ -89,6 +98,9 @@ internal sealed class AppSettings
         FontSize = Math.Clamp(FontSize, MinFontSize, MaxFontSize);
         Opacity = Math.Clamp(Opacity, MinOpacity, 1);
         BackgroundOpacity = Math.Clamp(BackgroundOpacity, 0, 1);
+        ChimeVolume = Math.Clamp(ChimeVolume, 0, 1);
+        QuietFrom = Math.Clamp(QuietFrom, 0, 23);
+        QuietUntil = Math.Clamp(QuietUntil, 0, 23);
         if (!Enum.IsDefined(Mode)) Mode = DisplayMode.Digital;
         if (!Enum.IsDefined(Layout)) Layout = LayoutChoice.Horizontal;
         if (!Enum.IsDefined(Theme)) Theme = ThemeChoice.Dark;

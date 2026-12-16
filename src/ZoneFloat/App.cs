@@ -18,7 +18,8 @@ internal sealed class App : Application
     private IClassicDesktopStyleApplicationLifetime _desktop = null!;
     private WidgetWindow _widget = null!;
     private TrayIcon _tray = null!;
-    private NativeMenuItem _topmostItem = null!, _updateItem = null!;
+    private ChimeService? _chime;
+    private NativeMenuItem _topmostItem = null!, _chimeItem = null!, _stopItem = null!, _updateItem = null!;
     private RegisteredWaitHandle? _showWait;
 
     /// <summary>Signalled by a second copy of the app, which then exits.</summary>
@@ -28,6 +29,11 @@ internal sealed class App : Application
 
     public AppSettings Settings { get; private set; } = null!;
     public UpdateService Updates { get; } = new();
+
+    public bool IsChiming => _chime?.IsPlaying == true;
+
+    /// <summary>The hourly chime was switched on or off from the tray, or a chime started or ended.</summary>
+    public event Action? ChimeChanged;
 
     public override void Initialize()
     {
@@ -45,6 +51,7 @@ internal sealed class App : Application
         {
             SaveNow();
             _showWait?.Unregister(null);
+            _chime?.Stop();
             _tray.Dispose();
         };
 
@@ -53,6 +60,8 @@ internal sealed class App : Application
         ActualThemeVariantChanged += (_, _) => _widget.Rebuild();
         CreateTray();
         _widget.Show();
+        _chime = new ChimeService(() => Settings, OnChimePlayingChanged);
+        _chime.Start();
         if (problem is not null) _widget.Notify(problem);
 
         if (ShowRequested is { } signal)
@@ -70,12 +79,29 @@ internal sealed class App : Application
     {
         ApplyTheme();
         _topmostItem.IsChecked = Settings.AlwaysOnTop;
+        _chimeItem.IsChecked = Settings.Chime;
+        _chime?.Refresh();
         _widget.Rebuild();
         ScheduleSave();
     }
 
     /// <summary>Shows the chosen opacity for a moment, even where the widget would be solid.</summary>
     public void PreviewOpacity() => _widget.PreviewOpacity();
+
+    /// <summary>Plays the current hour, even during quiet hours.</summary>
+    public void PlayChime() => _chime?.PlayNow();
+
+    /// <summary>Silences this chime only. The next hour chimes as usual.</summary>
+    public void StopChime() => _chime?.Stop();
+
+    private void OnChimePlayingChanged()
+    {
+        _widget.ShowStopButton();
+        _stopItem.Header = _widget.StopChimeText;
+        _stopItem.IsVisible = IsChiming;
+        ChimeChanged?.Invoke();
+        if (!IsChiming) _widget.TrimMemory(); // the sound took several megabytes
+    }
 
     public void ScheduleSave()
     {
@@ -120,6 +146,19 @@ internal sealed class App : Application
             IsChecked = Settings.AlwaysOnTop,
         };
         _topmostItem.Click += (_, _) => _widget.ToggleTopmost();
+        _chimeItem = new NativeMenuItem("Chime every hour")
+        {
+            ToggleType = MenuItemToggleType.CheckBox,
+            IsChecked = Settings.Chime,
+        };
+        _chimeItem.Click += (_, _) =>
+        {
+            Settings.Chime = !Settings.Chime;
+            Commit();
+            ChimeChanged?.Invoke();
+        };
+        _stopItem = new NativeMenuItem("Stop this chime") { IsVisible = false };
+        _stopItem.Click += (_, _) => StopChime();
         _updateItem = new NativeMenuItem("Restart to update") { IsVisible = false };
         _updateItem.Click += (_, _) => RestartToUpdate();
         _tray = new TrayIcon
@@ -128,10 +167,12 @@ internal sealed class App : Application
             ToolTipText = "ZoneFloat",
             Menu =
             [
+                _stopItem,
                 Item("Show or hide clocks", _widget.ToggleVisible),
                 Item("Add clock…", () => _widget.OpenAddClock()),
                 Item("Settings…", _widget.OpenSettings),
                 _topmostItem,
+                _chimeItem,
                 new NativeMenuItemSeparator(),
                 _updateItem,
                 Item("Exit", Exit),

@@ -48,6 +48,14 @@ public class ClockServiceTests
         Assert.Equal(text, ClockService.FormatDate(r, true));
     }
 
+    [Theory]
+    [InlineData("14:59:50", 21590)]
+    [InlineData("08:00", -3600)]
+    [InlineData("nonsense", 0)]
+    [InlineData(null, 0)]
+    public void A_test_copy_can_start_at_another_time(string? time, int seconds) =>
+        Assert.Equal(seconds, ClockService.ShiftTo(time, new DateTimeOffset(2026, 7, 15, 9, 0, 0, TimeSpan.Zero)).TotalSeconds);
+
     [Fact]
     public void Day_difference_works_across_new_year() =>
         Assert.Equal(1, Read("Asia/Tokyo", "2026-12-31T20:00:00").DayDifference);
@@ -239,6 +247,85 @@ public class PlacementTests
     }
 
     private static PixelPoint Place(PixelRect window) => Placement.Fit(window, Placement.HomeScreen(window, Screens));
+}
+
+public class ChimeTests
+{
+    private static DateTimeOffset Utc(string time) => DateTimeOffset.Parse(time + "Z", CultureInfo.InvariantCulture);
+
+    [Theory]
+    [InlineData(0, 12)]
+    [InlineData(1, 1)]
+    [InlineData(3, 3)]
+    [InlineData(12, 12)]
+    [InlineData(15, 3)]
+    [InlineData(23, 11)]
+    public void Strikes_like_a_twelve_hour_dial(int hour, int strikes) => Assert.Equal(strikes, ChimeService.Strikes(hour));
+
+    [Theory]
+    [InlineData("Etc/UTC", "2026-07-15T14:59:59", "2026-07-15T15:00:00")]
+    [InlineData("Etc/UTC", "2026-07-15T15:00:00", "2026-07-15T16:00:00")]
+    [InlineData("Asia/Kolkata", "2026-07-15T14:10:00", "2026-07-15T14:30:00")]
+    [InlineData("Asia/Kathmandu", "2026-12-31T18:00:00", "2026-12-31T18:15:00")]
+    public void Finds_the_next_full_hour_of_the_zone(string zone, string now, string next) =>
+        Assert.Equal(Utc(next), ChimeService.NextHour(Utc(now), ClockService.FindZone(zone)!));
+
+    [Theory]
+    [InlineData("2026-07-15T02:59:59", false)]
+    [InlineData("2026-07-15T03:00:00", true)]
+    [InlineData("2026-07-15T03:00:05", true)]
+    [InlineData("2026-07-15T03:20:00", false)]
+    public void Skips_an_hour_missed_during_sleep(string now, bool due) =>
+        Assert.Equal(due, ChimeService.IsDue(Utc("2026-07-15T03:00:00"), Utc(now)));
+
+    [Theory]
+    [InlineData(22, 7, 21, false)]
+    [InlineData(22, 7, 22, true)]
+    [InlineData(22, 7, 0, true)]
+    [InlineData(22, 7, 6, true)]
+    [InlineData(22, 7, 7, false)]
+    [InlineData(12, 14, 13, true)]
+    [InlineData(12, 14, 14, false)]
+    [InlineData(9, 9, 9, false)]
+    public void Quiet_hours_may_run_past_midnight(int from, int until, int hour, bool quiet)
+    {
+        var s = new AppSettings { QuietFrom = from, QuietUntil = until };
+        Assert.Equal(quiet, ChimeService.IsQuiet(s, hour));
+        s.QuietHours = false;
+        Assert.False(ChimeService.IsQuiet(s, hour));
+    }
+
+    [Fact]
+    public void Is_off_with_quiet_nights_for_settings_saved_before_it_existed()
+    {
+        var s = System.Text.Json.JsonSerializer.Deserialize("""{ "fontSize": 30 }""", SettingsJson.Default.AppSettings)!.Normalize();
+        Assert.Equal((false, 0.5, true, 22, 7), (s.Chime, s.ChimeVolume, s.QuietHours, s.QuietFrom, s.QuietUntil));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(12)]
+    public void Sound_has_one_ping_pong_per_hour_and_ends_silent(int strikes)
+    {
+        var wav = ChimeSound.Render(strikes, 1);
+        var samples = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, short>(wav.AsSpan(44)).ToArray();
+        Assert.Equal((int)(ChimeSound.Duration(strikes) * ChimeSound.SampleRate), samples.Length);
+        Assert.InRange(samples.Max(x => Math.Abs((int)x)), 29000, 29600); // loud, with room to spare
+        Assert.Equal(0, samples[^1]);
+
+        // Every strike is louder than the moment before it.
+        for (var i = 0; i < strikes; i++)
+        {
+            var at = ChimeSound.StrikesStart + i * ChimeSound.StrikeGap;
+            Assert.True(Loudness(at + 0.02) > 1.3 * Loudness(at - 0.15), $"no strike {i + 1}");
+        }
+
+        double Loudness(double from) =>
+            Math.Sqrt(samples.Skip((int)(from * ChimeSound.SampleRate)).Take(ChimeSound.SampleRate / 8).Average(x => (double)x * x));
+    }
+
+    [Fact]
+    public void Volume_zero_is_silent() => Assert.All(ChimeSound.Render(1, 0).Skip(44), b => Assert.Equal(0, b));
 }
 
 public class AnalogFaceTests

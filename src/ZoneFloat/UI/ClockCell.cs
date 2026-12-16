@@ -104,7 +104,7 @@ internal sealed class ClockCell : Border
     }
 
     private static TextBlock ShortOffset(ClockConfig config, double size, IBrush brush) => Text(
-        ClockService.FindZone(config.TimeZoneId) is { } zone ? ShortOffsetText(ClockService.Read(zone, DateTimeOffset.UtcNow)) : "",
+        ClockService.FindZone(config.TimeZoneId) is { } zone ? ShortOffsetText(ClockService.Read(zone, ClockService.UtcNow)) : "",
         FontFamily.Default, size, brush);
 
     private static string ShortOffsetText(ClockReading reading) => $"({ClockService.FormatShortOffset(reading.Offset)})";

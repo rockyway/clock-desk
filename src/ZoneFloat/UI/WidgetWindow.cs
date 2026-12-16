@@ -15,7 +15,8 @@ namespace ZoneFloat.UI;
 internal sealed partial class WidgetWindow : Window
 {
     private const uint WmSettingChange = 0x1A, WmTimeChange = 0x1E, WmDisplayChange = 0x7E,
-        WmPowerBroadcast = 0x218, WmEnterSizeMove = 0x231, WmExitSizeMove = 0x232;
+        WmPowerBroadcast = 0x218, WmEnterSizeMove = 0x231, WmExitSizeMove = 0x232, WmHotKey = 0x312;
+    private const int StopHotKey = 1;
 
     private readonly App _app;
     private readonly DispatcherTimer _timer = new();
@@ -29,10 +30,10 @@ internal sealed partial class WidgetWindow : Window
     private Border? _root;
     private DateTime _previewUntil;
     private int _checkedMinute;
-    private Control? _hoverBar;
+    private Control? _hoverBar, _stopButton;
     private Window? _dialog;
     private string? _notice;
-    private bool _moving;
+    private bool _moving, _hasStopHotKey;
 
     private AppSettings Settings => _app.Settings;
 
@@ -108,6 +109,9 @@ internal sealed partial class WidgetWindow : Window
             body.Children.Add(add);
         }
 
+        var content = new Panel { Children = { body } };
+        if (_hoverBar is not null) content.Children.Add(_hoverBar);
+        content.Children.Add(_stopButton = StopButton(palette));
         var root = _root = new Border
         {
             Background = Palette.Fade(palette.Back, Settings.BackgroundOpacity),
@@ -116,7 +120,7 @@ internal sealed partial class WidgetWindow : Window
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(4, Settings.Compact ? 3 : 2, 4, Settings.Compact ? 3 : 6),
             MinWidth = _hoverBar is null ? 0 : _app.Updates.ReadyVersion is null ? 148 : 174, // room for the buttons over a single small clock
-            Child = _hoverBar is null ? body : new Panel { Children = { body, _hoverBar } },
+            Child = content,
         };
         root.PointerPressed += OnRootPressed;
         root.ContextRequested += (_, e) =>
@@ -153,6 +157,42 @@ internal sealed partial class WidgetWindow : Window
         VerticalAlignment = VerticalAlignment.Top,
         IsVisible = IsPointerOver || _hoverTimer.IsEnabled,
     };
+
+    public string StopChimeText => _hasStopHotKey ? "Stop this chime (Ctrl+Alt+S)" : "Stop this chime";
+
+    /// <summary>Lies over the clocks while a chime plays, whether or not the title bar shows.</summary>
+    private Border StopButton(Palette palette)
+    {
+        var button = Ui.IconButton(Ui.Mute, StopChimeText, _app.StopChime, 30);
+        button.Foreground = palette.Accent;
+        return new Border
+        {
+            Child = button,
+            Background = palette.Back,
+            BorderBrush = palette.Accent,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(6),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            IsVisible = _app.IsChiming,
+        };
+    }
+
+    /// <summary>
+    /// Shows the stop button and takes Ctrl+Alt+S from every app, but only while a chime plays. The shortcut
+    /// fails when another app already has it; the button then does not mention it.
+    /// </summary>
+    public void ShowStopButton()
+    {
+        if (TryGetPlatformHandle() is { } handle)
+        {
+            if (_hasStopHotKey) UnregisterHotKey(handle.Handle, StopHotKey);
+            _hasStopHotKey = _app.IsChiming && RegisterHotKey(handle.Handle, StopHotKey, ControlAlt | NoRepeat, 'S');
+        }
+        if (_stopButton?.Parent is not Panel content) return;
+        content.Children.Remove(_stopButton);
+        content.Children.Add(_stopButton = StopButton(Palette.Current));
+    }
 
     private StackPanel TitleButtons()
     {
@@ -220,10 +260,12 @@ internal sealed partial class WidgetWindow : Window
         Rebuild();
     }
 
+    public void TrimMemory() => _trimmer.Request();
+
     private void Tick()
     {
         _timer.Stop();
-        var now = DateTimeOffset.UtcNow;
+        var now = ClockService.UtcNow;
         var main = _cells.Find(c => c.Config.IsMain && c.Zone is not null);
         foreach (var cell in _cells) cell.Update(now, main);
         if (!IsVisible) return;
@@ -485,11 +527,25 @@ internal sealed partial class WidgetWindow : Window
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetCursorPos(out MousePoint point);
 
+    private const uint ControlAlt = 0x3, NoRepeat = 0x4000;
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool RegisterHotKey(nint window, int id, uint modifiers, uint key);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool UnregisterHotKey(nint window, int id);
+
     private IntPtr WndProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (message == WindowsBehind.ShellMessage) _behind?.OnShellMessage(wParam);
         switch (message)
         {
+            case WmHotKey when wParam == StopHotKey:
+                _app.StopChime();
+                handled = true;
+                break;
             case WmEnterSizeMove:
                 _moving = true;
                 break;

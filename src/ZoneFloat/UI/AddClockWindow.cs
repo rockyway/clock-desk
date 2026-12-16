@@ -91,7 +91,7 @@ internal sealed class AddClockWindow : Window
         var zone = ClockService.FindZone(city.TimeZoneId);
         var time = new TextBlock
         {
-            Text = zone is null ? "" : ClockService.FormatTime(ClockService.Read(zone, DateTimeOffset.UtcNow).Time, true, false),
+            Text = zone is null ? "" : ClockService.FormatTime(ClockService.Read(zone, ClockService.UtcNow).Time, true, false),
             FontFamily = Ui.Mono("Cascadia Mono"),
             Margin = new Thickness(12, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,

@@ -27,7 +27,7 @@ Run a test copy alongside your everyday install by setting `ZONEFLOAT_DATA` to a
 
 - `App.cs` owns settings, tray icon and the single `WidgetWindow`. A second launched copy signals the first (`ShowRequested` wait handle) and exits.
 - `Models/AppSettings.cs` is the persisted state; `Services/SettingsStore.cs` loads/saves it (saves are debounced by a 400 ms timer in `App`).
-- `Services/` holds non-UI logic: `ClockService` (time zones, day difference vs. the "I am here" reference zone, fixed 06:00–18:00 day/night), `CitySearch` (offline search over the embedded `cities.tsv.gz`, ~65k cities), `UpdateService` (Velopack, feed URL baked in as assembly metadata `UpdateFeed`), `WindowsBehind` (detects windows behind the widget for the see-through mode), `StartupRegistration`, `Placement`, `MemoryTrimmer`.
+- `Services/` holds non-UI logic: `ClockService` (time zones, day difference vs. the "I am here" reference zone, fixed 06:00–18:00 day/night), `CitySearch` (offline search over the embedded `cities.tsv.gz`, ~65k cities), `UpdateService` (Velopack, feed URL baked in as assembly metadata `UpdateFeed`), `WindowsBehind` (detects windows behind the widget for the see-through mode), `ChimeService` (hourly chime through `PlaySound`; `ChimeSound` synthesizes it, no audio files), `StartupRegistration`, `Placement`, `MemoryTrimmer`.
 - `UI/` is all code: `WidgetWindow`, `ClockCell`, `AnalogFace` (nine faces, largest file), `SettingsWindow`, `AddClockWindow`, `TitleBarTabs`/`Segments` (custom controls), `Theme.cs` (palette; colors documented in `docs/design/README.md` with contrast ratios).
 - `site/` is the static marketing website, deployed by `.github/workflows/pages.yml` on pushes touching `site/**`.
 
