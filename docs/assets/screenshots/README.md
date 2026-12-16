@@ -12,7 +12,7 @@ The files in this folder are ready to publish: real city names, transparent roun
 | `analog-aged-dark`, `analog-aged-light` | Vintage, Antique, Scratched and Patina faces |
 | `hover-buttons-dark` | The buttons that appear under the mouse |
 | `menu-colors-dark`, `menu-faces-dark` | Colour and clock face menus |
-| `add-clock-dark` | City search results for "lon", with the current time in each city |
+| `add-clock-dark` | City search results for "san", with the current time in each city |
 | `settings-clocks-dark`, `settings-appearance-dark`, `settings-behavior-dark` | The three Settings tabs |
 
 `working/` holds captures taken during development. Some show test labels, older designs or black corners, so

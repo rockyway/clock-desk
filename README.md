@@ -32,7 +32,7 @@ your other windows, so you don't have to open a browser tab or count hours on yo
 
 ## Add a city by typing its name
 
-<img align="right" src="docs/assets/screenshots/add-clock-dark.png" width="330" alt="Typing lon lists London, Long Beach and other cities with their current times">
+<img align="right" src="docs/assets/screenshots/add-clock-dark.png" width="330" alt="Typing san lists Santiago, San Antonio, San Diego and other cities with their current times">
 
 Type a few letters and press Enter. You never need to know a UTC offset or a time zone name, and daylight saving
 time is handled for you.
