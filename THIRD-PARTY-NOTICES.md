@@ -18,4 +18,5 @@ The full license texts are in the `licenses` folder.
 | HarfBuzzSharp, with HarfBuzz | MIT | https://github.com/mono/SkiaSharp |
 | ANGLE | BSD-3-Clause | https://chromium.googlesource.com/angle/angle |
 | MicroCom | MIT | https://github.com/kekekeks/MicroCom |
+| Velopack | MIT | https://github.com/velopack/velopack |
 | .NET runtime | MIT and others | https://github.com/dotnet/runtime |

@@ -7,20 +7,40 @@ dotnet test
 .\tools\publish.ps1
 ```
 
-`publish.ps1` makes the Native AOT build in `artifacts\win-x64` and packs it as `artifacts\ZoneFloat-win-x64.zip`.
-Close ZoneFloat first, or pass `-Output <folder>` to build somewhere else. The zip goes next to that folder.
+`publish.ps1` makes the Native AOT build in `artifacts\app` and packs it with [Velopack](https://docs.velopack.io) into
+`artifacts\installer`:
+
+- `PMTLabs.ZoneFloat-win.msi`, the installer people download. It installs for the current user, in
+  `%LOCALAPPDATA%\PMTLabs.ZoneFloat`.
+- `PMTLabs.ZoneFloat-<version>-full.nupkg` and `releases.win.json`, which installed copies use to update themselves.
+  Every release on GitHub needs them.
+
+Never change the pack ID to `ZoneFloat`. Uninstalling empties the install folder, and `%LOCALAPPDATA%\ZoneFloat` holds
+the user's settings.
 
 ## Sign a release
 
-`.\tools\publish.ps1 -Sign` signs the exe and any unsigned DLL with Azure Trusted Signing before packing, and stops if
-a file isn't validly signed. It needs:
+`.\tools\publish.ps1 -Sign` signs the app and the installer with Azure Trusted Signing, and stops if a file isn't
+validly signed. It needs:
 
 - `signing\.env` with `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` and `AZURE_TENANT_ID`
 - `signing\metadata.json` with the endpoint, account and certificate profile
-- the Windows SDK, for `signtool`
-- the Velopack tool, which includes Azure's signing library: `dotnet tool install -g vpk`
 
 Git ignores the `signing` folder. Never commit it.
+
+## Test an update
+
+Build two versions with a test pack ID and a local folder as the feed. Use absolute paths.
+
+```powershell
+$feed = "$PWD\artifacts\testfeed"
+.\tools\publish.ps1 -PackId PMTLabs.ZoneFloatTest -Version 0.9.1 -UpdateFeed $feed -Installer $feed
+# Install the MSI from that folder and start it with ZONEFLOAT_DATA set, then:
+.\tools\publish.ps1 -PackId PMTLabs.ZoneFloatTest -Version 0.9.2 -UpdateFeed $feed -Installer $feed
+```
+
+Choose **Check now** in Settings, under Behavior. An installed copy takes over the "Start with Windows" entry, so set it
+back when you're done.
 
 ## Run a test copy
 

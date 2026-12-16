@@ -23,8 +23,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rockyway/clock-desk/releases/latest"><b>Download for Windows</b></a>
-  · 17 MB · nothing to install
+  <a href="https://github.com/rockyway/zonefloat/releases/latest/download/PMTLabs.ZoneFloat-win.msi"><b>Download for Windows</b></a>
+  · 21 MB · keeps itself up to date
 </p>
 
 Is it too late to call London? Is it already tomorrow in Singapore? ZoneFloat keeps the answer on screen, above
@@ -74,13 +74,16 @@ widget see-through. If the clocks don't fit across your screen, they wrap onto a
 ## Small and private
 
 ZoneFloat is a native app. With a handful of clocks it shows about 5 to 10 MB in Task Manager and uses less than 1%
-of one CPU core. It has no account, ads or tracking, and it never connects to the internet. Your settings stay in a
-file on your PC.
+of one CPU core. It has no account, ads or tracking. Your settings stay in a file on your PC.
+
+It goes online for one thing: asking GitHub for a new version when it starts and once a day. You can turn that off in
+Settings, under Behavior.
 
 ## Get started
 
-1. [Download the zip](https://github.com/rockyway/clock-desk/releases/latest) and extract it to a folder you'll keep.
-2. Run `ZoneFloat.exe`. You don't need administrator rights.
+1. [Download the installer](https://github.com/rockyway/zonefloat/releases/latest/download/PMTLabs.ZoneFloat-win.msi) and open it. It installs
+   ZoneFloat just for you, so you don't need administrator rights.
+2. Start ZoneFloat from the Start menu.
 3. Move the mouse over the widget and press **+** to add your first city.
 
 The app is signed by PMT Labs LLC. It is built for 64-bit Windows 10 (22H2) and Windows 11, and so far it has only been tested on
@@ -93,6 +96,8 @@ Windows 11.
 - Right-click a clock to change its city, color or face, or to move or remove it. You can rename it in Settings.
 - Closing the widget keeps it in the system tray. Click the tray icon, or run the app again, to bring it back.
 - Turn off **Show seconds** to use even less CPU. The clocks then redraw once a minute instead of every second.
+- New versions download in the background and install the next time ZoneFloat starts. To get one right away, click the
+  arrow that appears on the widget's title bar.
 - To have it ready when you sign in, turn on **Start with Windows** in Settings, under Behavior.
 
 | Shortcut | Action |
@@ -108,8 +113,8 @@ Shortcuts work after you click the widget.
 
 ### Working over Remote Desktop
 
-A full-screen Remote Desktop session can cover the widget on your own PC. Use a windowed session, or copy ZoneFloat
-to the remote PC and run it there too.
+A full-screen Remote Desktop session can cover the widget on your own PC. Use a windowed session, or install
+ZoneFloat on the remote PC too.
 
 ## Build it yourself
 

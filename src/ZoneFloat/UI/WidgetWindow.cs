@@ -108,7 +108,7 @@ internal sealed partial class WidgetWindow : Window
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(4, Settings.Compact ? 3 : 2, 4, Settings.Compact ? 3 : 6),
             Opacity = Settings.Opacity,
-            MinWidth = _hoverBar is null ? 0 : 148, // room for the buttons over a single small clock
+            MinWidth = _hoverBar is null ? 0 : _app.Updates.ReadyVersion is null ? 148 : 174, // room for the buttons over a single small clock
             Child = _hoverBar is null ? body : new Panel { Children = { body, _hoverBar } },
         };
         root.PointerPressed += OnRootPressed;
@@ -134,7 +134,7 @@ internal sealed partial class WidgetWindow : Window
     private StackPanel TitleButtons()
     {
         var digital = Settings.Mode == DisplayMode.Digital;
-        return new StackPanel
+        var buttons = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Children =
@@ -147,6 +147,13 @@ internal sealed partial class WidgetWindow : Window
                 Ui.IconButton(Ui.Close, Settings.CloseToTray ? "Close to tray" : "Exit", Close),
             },
         };
+        if (_app.Updates.ReadyVersion is { } version)
+        {
+            var update = Ui.IconButton(Ui.Update, $"Restart to update to {version}", _app.RestartToUpdate);
+            update.Foreground = Palette.Current.Accent;
+            buttons.Children.Insert(0, update);
+        }
+        return buttons;
     }
 
     private Control TitleBar(Palette palette)
@@ -350,6 +357,7 @@ internal sealed partial class WidgetWindow : Window
         Add("Settings…", OpenSettings, Key.OemComma);
         menu.Items.Add(new Separator());
         Add("Hide to tray", HideToTray);
+        if (_app.Updates.ReadyVersion is { } version) Add($"Restart to update to {version}", _app.RestartToUpdate);
         Add("Exit", _app.Exit);
         return menu;
 

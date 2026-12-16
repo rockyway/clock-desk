@@ -46,6 +46,7 @@ internal sealed class AppSettings
     public bool AutoHideTitleBar { get; set; } = true;
     public bool AlwaysOnTop { get; set; } = true;
     public bool CloseToTray { get; set; } = true;
+    public bool AutoUpdate { get; set; } = true;
 
     /// <summary>Where the user last dropped the widget, in physical pixels. Null until it is first moved.</summary>
     public int? X { get; set; }

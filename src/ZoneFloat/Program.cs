@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Velopack;
+using ZoneFloat.Services;
 
 namespace ZoneFloat;
 
@@ -8,6 +10,10 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // Must come first: the installer and updater start the exe with their own arguments, and a
+        // downloaded update is installed here before anything else runs.
+        VelopackApp.Build().OnBeforeUninstallFastCallback(_ => StartupRegistration.RemoveOwn()).Run();
+
         // Session-local names: each Remote Desktop session gets its own widget. A redirected settings
         // folder is part of the name, so a test run stays separate from the widget in everyday use.
         var folder = Environment.GetEnvironmentVariable("ZONEFLOAT_DATA")?.Replace('\\', '/').ToLowerInvariant();

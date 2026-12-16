@@ -19,7 +19,7 @@ internal sealed class App : Application
     private IClassicDesktopStyleApplicationLifetime _desktop = null!;
     private WidgetWindow _widget = null!;
     private TrayIcon _tray = null!;
-    private NativeMenuItem _topmostItem = null!;
+    private NativeMenuItem _topmostItem = null!, _updateItem = null!;
     private RegisteredWaitHandle? _showWait;
 
     /// <summary>Signalled by a second copy of the app, which then exits.</summary>
@@ -28,6 +28,7 @@ internal sealed class App : Application
     public static WindowIcon Icon => field ??= LoadIcon();
 
     public AppSettings Settings { get; private set; } = null!;
+    public UpdateService Updates { get; } = new();
 
     public override void Initialize()
     {
@@ -57,7 +58,10 @@ internal sealed class App : Application
         if (ShowRequested is { } signal)
             _showWait = ThreadPool.RegisterWaitForSingleObject(signal,
                 (_, _) => Dispatcher.UIThread.Post(_widget.Reveal), null, Timeout.Infinite, false);
-        StartupRegistration.RepairPath();
+        StartupRegistration.RepairPath(Updates.IsInstalled);
+        Updates.Changed += OnUpdateChanged;
+        Updates.Start(() => Settings.AutoUpdate);
+        OnUpdateChanged();
         base.OnFrameworkInitializationCompleted();
     }
 
@@ -77,6 +81,20 @@ internal sealed class App : Application
     }
 
     public void Exit() => _desktop.Shutdown();
+
+    public void RestartToUpdate()
+    {
+        Updates.InstallOnExit();
+        Exit();
+    }
+
+    private void OnUpdateChanged()
+    {
+        if (Updates.ReadyVersion is not { } version || _updateItem.IsVisible) return;
+        _updateItem.Header = $"Restart to update to {version}";
+        _updateItem.IsVisible = true;
+        _widget.Rebuild();
+    }
 
     private void SaveNow()
     {
@@ -99,6 +117,8 @@ internal sealed class App : Application
             IsChecked = Settings.AlwaysOnTop,
         };
         _topmostItem.Click += (_, _) => _widget.ToggleTopmost();
+        _updateItem = new NativeMenuItem("Restart to update") { IsVisible = false };
+        _updateItem.Click += (_, _) => RestartToUpdate();
         _tray = new TrayIcon
         {
             Icon = Icon,
@@ -110,6 +130,7 @@ internal sealed class App : Application
                 Item("Settings…", _widget.OpenSettings),
                 _topmostItem,
                 new NativeMenuItemSeparator(),
+                _updateItem,
                 Item("Exit", Exit),
             ],
         };

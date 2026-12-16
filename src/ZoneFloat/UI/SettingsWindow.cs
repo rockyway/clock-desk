@@ -61,6 +61,9 @@ internal sealed class SettingsWindow : Window
                     Toggle("Compact (never show the title bar; right-click for the menu)", S.Compact, v => S.Compact = v),
                     Toggle("Closing the widget keeps it in the tray", S.CloseToTray, v => S.CloseToTray = v),
                     StartupToggle(),
+                    Toggle("Update automatically", S.AutoUpdate, v => S.AutoUpdate = v,
+                        "Asks GitHub for a new version when ZoneFloat starts and once a day. It does not go online for anything else."),
+                    UpdateStatus(),
                     new TextBlock
                     {
                         Text = "City data © GeoNames, CC BY 4.0", FontSize = 12, Margin = new Thickness(0, 16, 0, 0),
@@ -213,6 +216,33 @@ internal sealed class SettingsWindow : Window
             _app.Commit();
         };
         return box;
+    }
+
+    private Control UpdateStatus()
+    {
+        var updates = _app.Updates;
+        var status = new TextBlock
+        {
+            FontSize = 12, Foreground = Palette.Current.Muted, TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var button = new Button { Margin = new Thickness(0, 0, 10, 0), IsEnabled = updates.IsInstalled };
+        button.Click += async (_, _) =>
+        {
+            if (updates.ReadyVersion is null) await updates.CheckAsync();
+            else _app.RestartToUpdate();
+        };
+        updates.Changed += Show;
+        Closed += (_, _) => updates.Changed -= Show;
+        Show();
+        DockPanel.SetDock(button, Dock.Left);
+        return new DockPanel { Margin = new Thickness(0, 6, 0, 0), Children = { button, status } };
+
+        void Show()
+        {
+            button.Content = updates.ReadyVersion is null ? "Check now" : "Restart to update";
+            status.Text = $"Version {updates.CurrentVersion}. {updates.Status}";
+        }
     }
 
     private static Control StartupToggle()
