@@ -18,13 +18,13 @@ internal sealed record City(string Name, string Key, string Alternates, Country?
             .Where(s => !string.IsNullOrEmpty(s)));
 }
 
-/// <summary>Offline search over the embedded GeoNames list, which is sorted by population.</summary>
+/// <summary>
+/// Offline search over the embedded GeoNames list, which is sorted by population. It takes tens of
+/// megabytes, so it belongs to the dialog that needs it and is released with it.
+/// </summary>
 internal sealed class CitySearch
 {
-    private static Task<CitySearch>? _shared;
     private readonly List<City> _cities = new(71_000);
-
-    public static Task<CitySearch> Shared => _shared ??= Task.Run(() => new CitySearch());
 
     public IReadOnlyList<City> Cities => _cities;
 

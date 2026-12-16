@@ -12,12 +12,12 @@ internal sealed class ClockCell : Border
     private readonly AppSettings _settings;
     private readonly Palette _palette;
     private readonly TextBlock _time, _date;
-    private readonly TextBlock? _offset;
+    private readonly TextBlock? _offset, _dayNight;
     private readonly AnalogFace? _face;
     private TimeZoneInfo? _zone;
 
     public ClockConfig Config { get; }
-    public bool IsInvalid => _zone is null;
+    public TimeZoneInfo? Zone => _zone;
 
     public ClockCell(ClockConfig config, AppSettings settings, Palette palette)
     {
@@ -25,6 +25,7 @@ internal sealed class ClockCell : Border
         _settings = settings;
         _palette = palette;
 
+        var color = ClockColor.Find(config.Color)?.Current;
         var mono = Ui.Mono(settings.FontFamily);
         var analog = settings.Mode == DisplayMode.Analog;
         var small = Math.Max(11, settings.FontSize * 0.44);
@@ -42,14 +43,30 @@ internal sealed class ClockCell : Border
         Child = stack;
         if (analog)
         {
-            _face = new AnalogFace { Width = faceSize, Height = faceSize, Margin = new Thickness(0, 0, 0, 5) };
+            _face = new AnalogFace(config.Face, color) { Width = faceSize, Height = faceSize, Margin = new Thickness(0, 0, 0, 5) };
             stack.Children.Add(_face);
         }
-        stack.Children.Add(Text(config.Label, FontFamily.Default, Math.Max(12, small * 1.1), palette.Text, FontWeight.SemiBold));
+        var labelSize = Math.Max(12, small * 1.1);
+        var label = Text(config.Label, FontFamily.Default, labelSize, palette.Text, FontWeight.SemiBold);
+        var header = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 5, HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        if (config.IsMain)
+        {
+            Background = palette.Highlight;
+            CornerRadius = new CornerRadius(6);
+            header.Children.Add(Icon(Ui.Pin, labelSize, palette.Accent));
+        }
+        header.Children.Add(label);
+        // The analog faces draw their own sun and moon.
+        if (!analog) header.Children.Add(_dayNight = Icon("", labelSize, palette.Accent));
+        label.MaxWidth = Width - 18 - (header.Children.Count - 1) * (labelSize + 5);
+        stack.Children.Add(header);
         // With digital time turned off, an analog clock still says AM or PM.
         _time = analog && !settings.ShowTimeUnderAnalog
-            ? Text("", mono, small, palette.Muted)
-            : Text("", mono, timeSize, palette.Text);
+            ? Text("", mono, small, color ?? palette.Muted)
+            : Text("", mono, timeSize, color ?? palette.Text);
         stack.Children.Add(_time);
         if (settings.ShowOffset) stack.Children.Add(_offset = Text("", mono, small, palette.Muted));
         stack.Children.Add(_date = Text("", mono, small, palette.Muted));
@@ -58,7 +75,8 @@ internal sealed class ClockCell : Border
 
     public void ResolveZone() => _zone = ClockService.FindZone(Config.TimeZoneId);
 
-    public void Update(DateTimeOffset utcNow)
+    /// <param name="main">The clock the others are compared with, or null for the computer's time.</param>
+    public void Update(DateTimeOffset utcNow, ClockCell? main)
     {
         if (_zone is null)
         {
@@ -71,21 +89,36 @@ internal sealed class ClockCell : Border
             return;
         }
 
-        var r = ClockService.Read(_zone, utcNow);
+        var r = ClockService.Read(_zone, utcNow, main?.Zone);
         _face?.Update(r.Time, _settings.ShowSeconds);
         _time.Text = _face is null || _settings.ShowTimeUnderAnalog
             ? ClockService.FormatTime(r.Time, _settings.Use24Hour, _settings.ShowSeconds)
             : r.Time.Hour < 12 ? "AM" : "PM";
         if (_offset is not null) _offset.Text = ClockService.FormatOffset(r.Offset);
+        if (_dayNight is not null)
+        {
+            _dayNight.Text = r.IsNight ? Ui.Moon : Ui.Sun;
+            _dayNight.Foreground = r.IsNight ? _palette.Muted : _palette.Accent;
+        }
         _date.Text = ClockService.FormatDate(r, _settings.ShowDate);
         _date.Foreground = r.DayDifference == 0 ? _palette.Muted : _palette.Accent;
         _date.IsVisible = _date.Text.Length > 0;
-        SetTip($"{Config.City}\n{(Config.TimeZoneId == ClockConfig.LocalZone ? _zone.Id : Config.TimeZoneId)}\n{ClockService.DayWord(r.DayDifference)}. {ClockService.FormatDifference(r.FromLocal)}");
+        var comparison = main == this
+            ? "Your main clock"
+            : $"{ClockService.DayWord(r.DayDifference)}. {ClockService.FormatDifference(r.Ahead, main?.Config.Label ?? "this computer")}";
+        SetTip($"{Config.City}\n{(Config.TimeZoneId == ClockConfig.LocalZone ? _zone.Id : Config.TimeZoneId)}\n{(r.IsNight ? "Night" : "Day")}. {comparison}");
     }
 
     private void SetTip(string tip)
     {
         if (ToolTip.GetTip(this) as string != tip) ToolTip.SetTip(this, tip);
+    }
+
+    private static TextBlock Icon(string glyph, double size, IBrush brush)
+    {
+        var icon = Text(glyph, Ui.IconFont, size, brush);
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        return icon;
     }
 
     private static TextBlock Text(string text, FontFamily font, double size, IBrush brush,

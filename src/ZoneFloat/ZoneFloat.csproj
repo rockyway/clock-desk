@@ -10,6 +10,7 @@
     <ApplicationIcon>Assets\zonefloat.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PublishAot>true</PublishAot>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
   <ItemGroup>

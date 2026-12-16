@@ -19,8 +19,13 @@ internal sealed partial class WidgetWindow : Window
 
     private readonly App _app;
     private readonly DispatcherTimer _timer = new();
+
+    /// <summary>Keeps the hover bar up for a moment when the mouse slips past the edge.</summary>
+    private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly List<ClockCell> _cells = [];
+    private readonly MemoryTrimmer _trimmer;
     private WrapPanel? _clocks;
+    private Control? _hoverBar;
     private Window? _dialog;
     private string? _notice;
     private bool _moving;
@@ -41,8 +46,20 @@ internal sealed partial class WidgetWindow : Window
         ShowInTaskbar = false;
         if (Settings is { X: { } x, Y: { } y }) Position = new PixelPoint(x, y);
 
+        _trimmer = new MemoryTrimmer(() => _dialog is not null);
         _timer.Tick += (_, _) => Tick();
-        Opened += (_, _) => { Place(); Tick(); };
+        Opened += (_, _) => { Place(); Tick(); _trimmer.Request(); };
+        PointerEntered += (_, _) =>
+        {
+            _hoverTimer.Stop();
+            if (_hoverBar is not null) _hoverBar.IsVisible = true;
+        };
+        PointerExited += (_, _) => _hoverTimer.Start();
+        _hoverTimer.Tick += (_, _) =>
+        {
+            _hoverTimer.Stop();
+            if (_hoverBar is not null) _hoverBar.IsVisible = false;
+        };
         SizeChanged += (_, _) => Dispatcher.UIThread.Post(Place);
         Win32Properties.AddWndProcHookCallback(this, WndProc);
         Rebuild();
@@ -66,7 +83,11 @@ internal sealed partial class WidgetWindow : Window
         clocks.Children.AddRange(_cells);
 
         var body = new StackPanel();
-        if (!Settings.Compact) body.Children.Add(TitleBar(palette));
+        // The hover bar lies over the clocks, so the widget neither grows nor moves under the mouse.
+        // Messages and the empty widget keep a fixed bar, because there it would cover their buttons.
+        var hover = !Settings.Compact && Settings.AutoHideTitleBar && _notice is null && _cells.Count > 0;
+        _hoverBar = hover ? HoverBar(palette) : null;
+        if (!Settings.Compact && !hover) body.Children.Add(TitleBar(palette));
         if (_notice is not null) body.Children.Add(Notice(_notice, palette));
         if (_cells.Count > 0) body.Children.Add(clocks);
         else
@@ -87,7 +108,8 @@ internal sealed partial class WidgetWindow : Window
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(4, Settings.Compact ? 3 : 2, 4, Settings.Compact ? 3 : 6),
             Opacity = Settings.Opacity,
-            Child = body,
+            MinWidth = _hoverBar is null ? 0 : 148, // room for the buttons over a single small clock
+            Child = _hoverBar is null ? body : new Panel { Children = { body, _hoverBar } },
         };
         root.PointerPressed += OnRootPressed;
         root.ContextRequested += (_, e) =>
@@ -99,10 +121,20 @@ internal sealed partial class WidgetWindow : Window
         Tick();
     }
 
-    private Control TitleBar(Palette palette)
+    private Border HoverBar(Palette palette) => new()
+    {
+        Child = TitleButtons(),
+        Background = palette.Back,
+        CornerRadius = new CornerRadius(6),
+        HorizontalAlignment = HorizontalAlignment.Right,
+        VerticalAlignment = VerticalAlignment.Top,
+        IsVisible = IsPointerOver || _hoverTimer.IsEnabled,
+    };
+
+    private StackPanel TitleButtons()
     {
         var digital = Settings.Mode == DisplayMode.Digital;
-        var buttons = new StackPanel
+        return new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Children =
@@ -115,6 +147,11 @@ internal sealed partial class WidgetWindow : Window
                 Ui.IconButton(Ui.Close, Settings.CloseToTray ? "Close to tray" : "Exit", Close),
             },
         };
+    }
+
+    private Control TitleBar(Palette palette)
+    {
+        var buttons = TitleButtons();
         DockPanel.SetDock(buttons, Dock.Right);
         return new DockPanel
         {
@@ -157,7 +194,8 @@ internal sealed partial class WidgetWindow : Window
     {
         _timer.Stop();
         var now = DateTimeOffset.UtcNow;
-        foreach (var cell in _cells) cell.Update(now);
+        var main = _cells.Find(c => c.Config.IsMain && c.Zone is not null);
+        foreach (var cell in _cells) cell.Update(now, main);
         if (!IsVisible) return;
         // Wake just after the next change on screen, so an idle widget does no other work.
         var period = Settings.ShowSeconds ? TimeSpan.TicksPerSecond : TimeSpan.TicksPerMinute;
@@ -209,7 +247,7 @@ internal sealed partial class WidgetWindow : Window
         _dialog?.Close();
         Reveal();
         _dialog = dialog;
-        dialog.Closed += (_, _) => { if (_dialog == dialog) _dialog = null; };
+        dialog.Closed += (_, _) => { if (_dialog == dialog) _dialog = null; _trimmer.Request(); };
         dialog.Topmost = Settings.AlwaysOnTop;
         dialog.Show(this);
         dialog.Activate();
@@ -234,6 +272,7 @@ internal sealed partial class WidgetWindow : Window
         _dialog?.Close();
         _timer.Stop();
         Hide();
+        _trimmer.Request();
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
@@ -256,7 +295,7 @@ internal sealed partial class WidgetWindow : Window
     private void OnRootPressed(object? sender, PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (CellAt(e.Source) is { IsInvalid: true } broken) OpenAddClock(broken.Config);
+        if (CellAt(e.Source) is { Zone: null } broken) OpenAddClock(broken.Config);
         else BeginMoveDrag(e);
     }
 
@@ -296,6 +335,9 @@ internal sealed partial class WidgetWindow : Window
             var clock = cell.Config;
             var index = Settings.Clocks.IndexOf(clock);
             Add($"Change city for {clock.Label}…", () => OpenAddClock(clock));
+            menu.Items.Add(ClockStyleMenu.MainClock(clock, Settings, _app.Commit));
+            menu.Items.Add(ClockStyleMenu.Colors(clock, _app.Commit));
+            if (Settings.Mode == DisplayMode.Analog) menu.Items.Add(ClockStyleMenu.Faces(clock, _app.Commit));
             Add("Move earlier", () => MoveClock(clock, -1)).IsEnabled = index > 0;
             Add("Move later", () => MoveClock(clock, 1)).IsEnabled = index < Settings.Clocks.Count - 1;
             Add($"Remove {clock.Label}", () => { Settings.Clocks.Remove(clock); _app.Commit(); });

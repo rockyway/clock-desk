@@ -57,7 +57,8 @@ internal sealed class SettingsWindow : Window
                     Toggle("Show digital time under analog clocks", S.ShowTimeUnderAnalog, v => S.ShowTimeUnderAnalog = v)),
                 Tab("Behavior",
                     Toggle("Always on top", S.AlwaysOnTop, v => S.AlwaysOnTop = v),
-                    Toggle("Compact (no title bar; right-click for the menu)", S.Compact, v => S.Compact = v),
+                    Toggle("Show the title bar only under the mouse", S.AutoHideTitleBar, v => S.AutoHideTitleBar = v),
+                    Toggle("Compact (never show the title bar; right-click for the menu)", S.Compact, v => S.Compact = v),
                     Toggle("Closing the widget keeps it in the tray", S.CloseToTray, v => S.CloseToTray = v),
                     StartupToggle(),
                     new TextBlock
@@ -105,14 +106,20 @@ internal sealed class SettingsWindow : Window
         var remove = Ui.IconButton(Ui.Remove, "Remove", () =>
         {
             S.Clocks.Remove(clock);
-            FillClocks();
-            _app.Commit();
+            Changed();
         }, 30);
         up.IsEnabled = index > 0;
         down.IsEnabled = index < S.Clocks.Count - 1;
 
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,Auto,Auto,Auto"), ColumnSpacing = 6 };
-        Control[] cells = [name, city, up, down, remove];
+        Button style = null!;
+        style = Ui.IconButton(Ui.Style, "Main clock, color and face", () => new ContextMenu
+        {
+            Items = { ClockStyleMenu.MainClock(clock, S, Changed), ClockStyleMenu.Colors(clock, Changed), ClockStyleMenu.Faces(clock, Changed) },
+        }.Open(style), 30);
+        if (ClockColor.Find(clock.Color) is { } color) style.Foreground = color.Current;
+
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,Auto,Auto,Auto,Auto"), ColumnSpacing = 6 };
+        Control[] cells = [name, city, style, up, down, remove];
         for (var i = 0; i < cells.Length; i++)
         {
             Grid.SetColumn(cells[i], i);
@@ -124,6 +131,11 @@ internal sealed class SettingsWindow : Window
         {
             if (Math.Max(from, to) >= S.Clocks.Count) return;
             (S.Clocks[from], S.Clocks[to]) = (S.Clocks[to], S.Clocks[from]);
+            Changed();
+        }
+
+        void Changed()
+        {
             FillClocks();
             _app.Commit();
         }

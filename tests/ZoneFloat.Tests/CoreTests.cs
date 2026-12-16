@@ -48,6 +48,21 @@ public class ClockServiceTests
         Assert.Equal("12:05 PM", ClockService.FormatTime(new DateTime(2026, 1, 1, 12, 5, 0), false, false));
     }
 
+    [Theory]
+    [InlineData("2026-07-15T05:59:59", true)]
+    [InlineData("2026-07-15T06:00:00", false)]
+    [InlineData("2026-07-15T17:59:59", false)]
+    [InlineData("2026-07-15T18:00:00", true)]
+    public void Night_runs_from_18_to_06(string utc, bool night) => Assert.Equal(night, Read("Etc/UTC", utc).IsNight);
+
+    [Fact]
+    public void Difference_names_the_main_clock()
+    {
+        var r = Read("America/Chicago", "2026-12-16T03:00:00", "Asia/Ho_Chi_Minh");
+        Assert.Equal("13 h behind Saigon", ClockService.FormatDifference(r.Ahead, "Saigon"));
+        Assert.Equal(-1, r.DayDifference);
+    }
+
     [Fact]
     public void Unknown_zone_is_null() => Assert.Null(ClockService.FindZone("Mars/Olympus"));
 }
@@ -109,7 +124,7 @@ public sealed class SettingsStoreTests : IDisposable
     public void Saved_settings_come_back()
     {
         var s = AppSettings.CreateDefault();
-        s.Clocks.Add(new ClockConfig { Label = "HQ", City = "Tokyo, Japan", TimeZoneId = "Asia/Tokyo" });
+        s.Clocks.Add(new ClockConfig { Label = "HQ", City = "Tokyo, Japan", TimeZoneId = "Asia/Tokyo", Color = "Teal", Face = FaceStyle.Roman });
         (s.Mode, s.Layout, s.Theme, s.X, s.Y, s.FontSize, s.AlwaysOnTop) =
             (DisplayMode.Analog, LayoutChoice.Vertical, ThemeChoice.Light, -1200, 40, 32, false);
         Assert.Null(new SettingsStore(_folder).Save(s));
@@ -144,6 +159,18 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Null(problem);
         Assert.Equal("", Assert.Single(s.Clocks).Label);
         Assert.Equal((AppSettings.MaxFontSize, AppSettings.MinOpacity), (s.FontSize, s.Opacity));
+    }
+
+    [Fact]
+    public void Only_one_clock_is_the_main_one()
+    {
+        var s = new AppSettings { Clocks = [new() { IsMain = true }, new() { IsMain = true }, new()] };
+        s.Normalize();
+        Assert.Equal([true, false, false], s.Clocks.Select(c => c.IsMain));
+        s.SetMain(s.Clocks[2]);
+        Assert.Equal([false, false, true], s.Clocks.Select(c => c.IsMain));
+        s.SetMain(null);
+        Assert.DoesNotContain(s.Clocks, c => c.IsMain);
     }
 
     [Fact]

@@ -8,10 +8,11 @@ namespace ZoneFloat.UI;
 
 internal static class Ui
 {
-    private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    public static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
     public const string Add = "", Settings = "", Minimize = "", Close = "",
-        Analog = "", Digital = "", Up = "", Down = "", Remove = "";
+        Analog = "", Digital = "", Up = "", Down = "", Remove = "", Style = "\uE790",
+        Pin = "\uE707", Sun = "\uE706", Moon = "\uE708";
 
     /// <summary>A missing font falls through to the next one in the list.</summary>
     public static FontFamily Mono(string preferred) => new($"{preferred}, Cascadia Mono, Consolas, Courier New");

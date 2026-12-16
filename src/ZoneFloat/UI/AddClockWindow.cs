@@ -23,10 +23,12 @@ internal sealed class AddClockWindow : Window
     };
     private readonly Button _accept;
     private readonly Action<ClockConfig> _onAccept;
+    private readonly ClockConfig? _replace;
     private CitySearch? _search;
 
     public AddClockWindow(ClockConfig? replace, Action<ClockConfig> onAccept)
     {
+        _replace = replace;
         _onAccept = onAccept;
         Title = replace is null ? "Add clock" : $"Change city for {replace.Label}";
         Icon = App.Icon;
@@ -79,7 +81,7 @@ internal sealed class AddClockWindow : Window
         {
             _query.Focus();
             Refresh();
-            _search = await CitySearch.Shared;
+            _search = await Task.Run(() => new CitySearch());
             Refresh();
         };
     }
@@ -137,6 +139,9 @@ internal sealed class AddClockWindow : Window
             Label = string.IsNullOrEmpty(name) ? city.Name : name,
             City = city.Place,
             TimeZoneId = city.TimeZoneId,
+            Color = _replace?.Color,
+            IsMain = _replace?.IsMain ?? false,
+            Face = _replace?.Face ?? FaceStyle.Classic,
         };
         Close();
         _onAccept(config);

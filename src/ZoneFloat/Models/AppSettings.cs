@@ -5,6 +5,7 @@ namespace ZoneFloat.Models;
 internal enum DisplayMode { Digital, Analog }
 internal enum ThemeChoice { System, Light, Dark }
 internal enum LayoutChoice { Horizontal, Vertical }
+internal enum FaceStyle { Classic, Minimal, Numerals, Roman, Railway, Vintage, Antique, Scratched, Patina }
 
 internal sealed class ClockConfig
 {
@@ -14,6 +15,13 @@ internal sealed class ClockConfig
     public string Label { get; set; } = "";
     public string City { get; set; } = "";
     public string TimeZoneId { get; set; } = LocalZone;
+
+    /// <summary>The name of a ClockColor, or null for the theme's own text colour.</summary>
+    public string? Color { get; set; }
+    public FaceStyle Face { get; set; } = FaceStyle.Classic;
+
+    /// <summary>Where the user is. The other clocks count their day and hours from it. At most one is set.</summary>
+    public bool IsMain { get; set; }
 }
 
 internal sealed class AppSettings
@@ -33,6 +41,9 @@ internal sealed class AppSettings
     public bool ShowOffset { get; set; } = true;
     public bool ShowTimeUnderAnalog { get; set; } = true;
     public bool Compact { get; set; }
+
+    /// <summary>Shows the title bar only while the mouse is over the widget.</summary>
+    public bool AutoHideTitleBar { get; set; } = true;
     public bool AlwaysOnTop { get; set; } = true;
     public bool CloseToTray { get; set; } = true;
 
@@ -43,6 +54,12 @@ internal sealed class AppSettings
     public static AppSettings CreateDefault() =>
         new() { Clocks = [new ClockConfig { Label = "Local", City = "This computer" }] };
 
+    /// <param name="clock">Null leaves no main clock, so the computer's own time is the reference.</param>
+    public void SetMain(ClockConfig? clock)
+    {
+        foreach (var c in Clocks) c.IsMain = c == clock;
+    }
+
     /// <summary>Repairs values that parsed but make no sense, e.g. after a hand edit.</summary>
     public AppSettings Normalize()
     {
@@ -52,7 +69,9 @@ internal sealed class AppSettings
             c.Label ??= "";
             c.City ??= "";
             c.TimeZoneId ??= "";
+            if (!Enum.IsDefined(c.Face)) c.Face = FaceStyle.Classic;
         }
+        SetMain(Clocks.Find(c => c.IsMain));
         if (string.IsNullOrWhiteSpace(FontFamily)) FontFamily = "Cascadia Mono";
         FontSize = Math.Clamp(FontSize, MinFontSize, MaxFontSize);
         Opacity = Math.Clamp(Opacity, MinOpacity, 1);

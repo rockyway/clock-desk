@@ -23,6 +23,37 @@ These are in `src/ZoneFloat/UI/Theme.cs`. The ratio is the contrast against Back
 | Muted | `#A0A9BF` | 7.4 | `#59627A` | 5.8 |
 | Accent | `#FFB73D` | 10.0 | `#8F4E00` | 6.1 |
 
-## Clock face
+## Clock colours
 
-Day (06:00 to 18:00) is a pale face with a sun; night is an indigo face with a moon, so the difference does not depend on colour alone. The faces look the same in both themes. Minute marks appear once the face is at least 128 px across. Colours are flat, with no shadows, blur or animation, to keep repaints small over Remote Desktop.
+A clock can have its own colour, from `ClockColor` in `Theme.cs`. Settings store the name, so names must not change. Each shade has a contrast of at least 4.5:1 against Back in its theme.
+
+| Name | Dark theme | Ratio | Light theme | Ratio |
+|---|---|---|---|---|
+| Red | `#FF6B6B` | 6.3 | `#C41E24` | 5.6 |
+| Orange | `#FF9A4D` | 8.3 | `#A84600` | 5.6 |
+| Yellow | `#F5DC4E` | 12.6 | `#756200` | 5.7 |
+| Green | `#7BD66A` | 9.7 | `#2A7A1C` | 5.1 |
+| Teal | `#3CD3C4` | 9.4 | `#00736C` | 5.4 |
+| Blue | `#6CB0FF` | 7.7 | `#1B5FC4` | 5.7 |
+| Purple | `#BA9CFF` | 7.7 | `#6F3CC8` | 6.3 |
+| Pink | `#FF8ACB` | 8.1 | `#B8207C` | 5.6 |
+
+On an analog face the colour is used for the rim and the second hand. The second hand takes the light-theme shade on a day face and the dark-theme shade on a night face, whatever the widget's theme, so it always shows up.
+
+## Clock faces
+
+| Style | Look |
+|---|---|
+| Classic | Bar marks, double at 12 |
+| Minimal | One mark at 12, slim hands |
+| Numerals | 1 to 12 in the app's own font |
+| Roman | Roman numerals on parchment or plum, leaf-shaped hands |
+| Railway | Heavy blocks and square-ended hands |
+| Vintage | Yellowed or sun-browned dial with round numbers at the quarters, water marks and age spots |
+| Antique | Cracked enamel in a brass case, with Roman numerals, a minute track and ringed hands |
+| Scratched | Brushed steel with scuffs, gouges and flaking markers |
+| Patina | Copper or dark bronze with studs, and green oxidation around the edge |
+
+In every style, day (06:00 to 18:00) is a pale face with a sun and night is a dark face with a moon, so the difference does not depend on colour alone. Faces look the same in both themes. Classic, Numerals, Antique and Scratched add minute marks once the face is at least 128 px across. Colours are flat, with no shadows, blur or animation, to keep repaints small over Remote Desktop. The shapes for a style are built the first time a clock uses it and then shared.
+
+The wear on the last four styles is drawn as shapes, not images, so it is sharp at any size. It is random but uses fixed seeds, so it never changes between repaints. Each colour of wear is one shape and one draw call. Wear always goes beneath the hands, and cracks and scratches stay thin and away from the centre so that none can be mistaken for a hand.

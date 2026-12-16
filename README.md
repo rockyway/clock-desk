@@ -16,7 +16,13 @@ Run `ZoneFloat.exe`. Keep the DLLs next to it. Nothing needs installing, and it 
 - **Add a clock:** press `+`, type a city (`lon`, `saigon`, `london canada`, `japan`), and press Enter.
 - **Move it:** drag it anywhere. It remembers the spot, and returns there when a disconnected monitor comes back.
 - **Resize it:** hold Ctrl and turn the mouse wheel.
-- **Change a clock:** right-click it to change its city, move it or remove it. Rename clocks in Settings.
+- **Change a clock:** right-click it to change its city, colour or analog face, or to move or remove it.
+  Rename clocks in Settings.
+- **Mark where you are:** right-click a clock and choose "I am here (main clock)". It gets a pin, and the other
+  clocks then show "Tomorrow", "Yesterday" and hours ahead or behind compared with it, not with the computer.
+- **Day or night:** a sun means 06:00 to 18:00 there, and a moon means night.
+- **Show the buttons:** they appear while the mouse is over the widget. To keep the title bar visible, change
+  it in Settings under Behavior.
 - **Find it again:** closing the widget keeps it in the system tray. Click the tray icon, or run the exe again.
 
 | Shortcut | Action |
