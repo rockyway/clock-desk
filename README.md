@@ -59,7 +59,7 @@ remote PC that is set to another time zone.
 
 Switch between digital and analog with one click. Every city can have its own color and its own analog face, and
 there are nine to choose from: Classic, Minimal, Numerals, Roman, Railway, Vintage, Antique, Scratched and Patina.
-Each face is pale by day and dark at night.
+Each face is pale in the light theme and dark in the dark theme.
 
 <p>
   <img src="docs/assets/screenshots/menu-faces-dark.png" height="400" alt="Menu showing all nine clock faces by day and by night">

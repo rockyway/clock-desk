@@ -59,9 +59,7 @@ internal static class ClockStyleMenu
                 Spacing = 10,
                 Children =
                 {
-                    // Each face looks different by day and by night, so show both.
                     Preview(face, 10),
-                    Preview(face, 22),
                     new TextBlock { Text = face.ToString(), VerticalAlignment = VerticalAlignment.Center },
                 },
             };

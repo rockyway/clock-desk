@@ -3,12 +3,14 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Styling;
 using ZoneFloat.Models;
 
 namespace ZoneFloat.UI;
 
 /// <summary>
-/// A clock face with hands. From 06:00 to 18:00 it is pale with a sun; at night it is dark with a moon.
+/// A clock face with hands. The face is pale in the light theme and dark in the dark theme; a sun (06:00 to 18:00)
+/// or a moon tells day from night.
 /// Everything is drawn in units of the face radius, with flat colours, so a repaint stays cheap over RDP.
 /// </summary>
 internal sealed class AnalogFace : Control
@@ -71,7 +73,9 @@ internal sealed class AnalogFace : Control
         var r = Math.Min(Bounds.Width, Bounds.Height) / 2;
         if (r <= 0) return;
         var night = _time is { Hour: < 6 or >= 18 };
-        var look = night ? _design.Night : _design.Day;
+        // The face follows the app theme. Only the sun or moon says whether it is day there.
+        var dark = Application.Current?.ActualThemeVariant != ThemeVariant.Light;
+        var look = dark ? _design.Night : _design.Day;
 
         using var _ = context.PushTransform(
             Matrix.CreateScale(r, r) * Matrix.CreateTranslation(Bounds.Width / 2, Bounds.Height / 2));
@@ -80,15 +84,15 @@ internal sealed class AnalogFace : Control
         var rim = look.Rim;
         var worn = _design.Wear.Length > 0;
         context.DrawEllipse(look.Dial ?? look.Face, worn ? null : rim, Center, edge, edge);
-        foreach (var wear in _design.Wear) context.DrawGeometry(night ? wear.Night : wear.Day, null, wear.Shape);
+        foreach (var wear in _design.Wear) context.DrawGeometry(dark ? wear.Night : wear.Day, null, wear.Shape);
         if (worn) context.DrawEllipse(null, rim, Center, edge, edge); // covers wear that reaches the edge
         if (_design.MinuteMarks is { } minuteMarks && r >= MinuteMarkRadius)
             context.DrawGeometry(look.Mark, null, minuteMarks);
         context.DrawGeometry(look.Ink, null, _design.HourMarks);
-        foreach (var chip in _design.Chips) context.DrawGeometry(night ? chip.Night : chip.Day, null, chip.Shape);
+        foreach (var chip in _design.Chips) context.DrawGeometry(dark ? chip.Night : chip.Day, null, chip.Shape);
         if (_time is not { } t) return;
 
-        var second = (night ? _accentByNight : _accentByDay) ?? look.Second;
+        var second = (dark ? _accentByNight : _accentByDay) ?? look.Second;
         var minutes = _seconds ? t.Minute + t.Second / 60.0 : t.Minute + Glide(t);
         double hourAngle = (t.Hour % 12 + minutes / 60) * 30, minuteAngle = minutes * 6;
         // Placed once a minute, for the middle of that minute, so that it never creeps along with the seconds.
