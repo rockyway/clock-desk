@@ -12,6 +12,7 @@ dotnet test
 
 - `PMTLabs.ZoneFloat-win.msi`, the installer people download. It installs for the current user, in
   `%LOCALAPPDATA%\PMTLabs.ZoneFloat`.
+- `PMTLabs.ZoneFloat-win-Setup.exe`, the same installer as a single exe, published next to the MSI.
 - `PMTLabs.ZoneFloat-<version>-full.nupkg` and `releases.win.json`, which installed copies use to update themselves.
   Every release on GitHub needs them.
 

@@ -36,8 +36,8 @@ if ($Sign) {
 }
 dotnet @pack
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
-# vpk always makes Setup.exe too. We ship the MSI, so keep only that and the update files.
-Remove-Item "$Installer\$PackId-win-Setup.exe", "$Installer\assets.win.json", "$Installer\RELEASES" -ErrorAction Ignore
+# We ship the MSI and Setup.exe side by side, plus the update files. Drop the rest.
+Remove-Item "$Installer\assets.win.json", "$Installer\RELEASES" -ErrorAction Ignore
 
 if ($Sign) {
     # Check what users will actually run: the installers, and the exe inside the update package.
