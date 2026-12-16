@@ -116,7 +116,9 @@ to the remote PC and run it there too.
 ZoneFloat is written in C# with .NET 10 and [Avalonia](https://avaloniaui.net), and compiled with Native AOT. See the
 [development guide](docs/guides/development.md).
 
-## Credits
+## License and credits
+
+ZoneFloat is open source under the [MIT License](LICENSE).
 
 City data © [GeoNames](https://www.geonames.org), used under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Libraries and their licenses are listed in
