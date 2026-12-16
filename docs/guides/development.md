@@ -15,8 +15,8 @@ dotnet test
 - `PMTLabs.ZoneFloat-<version>-full.nupkg` and `releases.win.json`, which installed copies use to update themselves.
   Every release on GitHub needs them.
 
-Never change the pack ID to `ZoneFloat`. Uninstalling empties the install folder, and `%LOCALAPPDATA%\ZoneFloat` holds
-the user's settings.
+Settings are in `%APPDATA%\ZoneFloat`. Never move them to `%LOCALAPPDATA%\ZoneFloat`: uninstalling the MSI deletes the
+folder named after the app's title there, as well as the install folder.
 
 ## Sign a release
 
@@ -45,7 +45,7 @@ back when you're done.
 ## Run a test copy
 
 Set `ZONEFLOAT_DATA` to an empty folder before you start the app. The copy then keeps its settings there and runs
-alongside the ZoneFloat you use every day. Without it, settings go to `%LOCALAPPDATA%\ZoneFloat\settings.json`.
+alongside the ZoneFloat you use every day. Without it, settings go to `%APPDATA%\ZoneFloat\settings.json`.
 
 "Start with Windows" is a registry entry for the current user, so a test copy shares it with your everyday one.
 

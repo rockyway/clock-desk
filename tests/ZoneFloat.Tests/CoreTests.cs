@@ -134,6 +134,30 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equivalent(s, loaded, strict: true);
     }
 
+    [Fact]
+    public void Old_settings_are_imported_once()
+    {
+        var old = Path.Combine(_folder, "old");
+        var store = new SettingsStore(Path.Combine(_folder, "new"));
+        var s = AppSettings.CreateDefault();
+        s.FontSize = 40;
+        new SettingsStore(old).Save(s);
+        store.ImportFrom(old);
+        Assert.Equal(40, store.Load().Settings.FontSize);
+
+        s.FontSize = 30;
+        new SettingsStore(old).Save(s);
+        store.ImportFrom(old);
+        Assert.Equal(40, store.Load().Settings.FontSize);
+    }
+
+    [Fact]
+    public void Settings_are_not_in_a_folder_the_uninstaller_deletes()
+    {
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        Assert.False(SettingsStore.DefaultFolder.StartsWith(local + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+    }
+
     [Theory]
     [InlineData("{ not json")]
     [InlineData("")]

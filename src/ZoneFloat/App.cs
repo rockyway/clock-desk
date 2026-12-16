@@ -39,6 +39,7 @@ internal sealed class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         _desktop = (IClassicDesktopStyleApplicationLifetime)ApplicationLifetime!;
+        if (SettingsStore.OldFolder is { } oldFolder) _store.ImportFrom(oldFolder);
         (Settings, var problem) = _store.Load();
         _saveTimer.Tick += (_, _) => SaveNow();
         _desktop.Exit += (_, _) =>

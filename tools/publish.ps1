@@ -19,9 +19,8 @@ if ($UpdateFeed) { $publish += "-p:UpdateFeed=$UpdateFeed" }
 dotnet @publish
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
-# The pack ID is also the install folder under %LOCALAPPDATA%, and Velopack empties that folder when it
-# uninstalls. It must never be "ZoneFloat", which is where the user's settings are.
-if ($PackId -eq 'ZoneFloat') { throw 'This pack ID would delete user settings on uninstall.' }
+# Uninstalling the MSI deletes %LOCALAPPDATA%\<packId> and also %LOCALAPPDATA%\<packTitle>.
+# Nothing the user should keep may be in either folder; settings are in %APPDATA%\ZoneFloat.
 dotnet tool restore | Out-Null
 $pack = 'vpk', 'pack', '--packId', $PackId, '--packVersion', $Version, '--packDir', $app, '--mainExe', 'ZoneFloat.exe',
     '--packTitle', 'ZoneFloat', '--packAuthors', 'PMT Labs LLC', '--icon', 'src\ZoneFloat\Assets\zonefloat.ico',

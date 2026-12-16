@@ -199,7 +199,7 @@ Search requirements:
 Settings location:
 
 ```text
-%LOCALAPPDATA%\ZoneFloat\settings.json
+%APPDATA%\ZoneFloat\settings.json
 ```
 
 Persist the following:
