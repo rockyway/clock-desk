@@ -32,7 +32,7 @@ body {
 .wrap { width: min(100% - 2.5rem, 68rem); margin-inline: auto; }
 img { max-width: 100%; height: auto; }
 a { color: var(--link); text-underline-offset: 0.2em; }
-a:focus-visible, select:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+a:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 4px; }
 
 h1, h2 { line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; margin: 0; }
 h2 { font-size: clamp(1.9rem, 4vw, 2.75rem); }
@@ -107,6 +107,21 @@ option { font-size: 1rem; letter-spacing: 0; color: #1a1f33; background: #fff; }
 }
 .night .button, .last .button { background: var(--day); color: #2a1c00; }
 .button:hover { text-decoration: underline; }
+
+.play {
+  min-width: 13rem;
+  margin-top: 0.5rem;
+  padding: 0.7rem 1.4rem;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.play:hover { background: var(--ink); color: var(--page); }
+.play[hidden] { display: none; }
 
 section { padding-block: clamp(3.5rem, 8vw, 6.5rem); }
 section.wrap + section.wrap { border-top: 1px solid var(--line); }
