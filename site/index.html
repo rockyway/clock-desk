@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZoneFloat: world clocks that float on your Windows desktop</title>
+<meta name="description" content="See the time in every city you work with, in a small widget above your other windows. Free and open source for Windows 10 and 11.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Is it too late to call London?">
+<meta property="og:description" content="ZoneFloat keeps the time in every city you work with on your Windows desktop. Free and open source.">
+<meta property="og:url" content="https://rockyway.github.io/zonefloat/">
+<meta property="og:image" content="https://rockyway.github.io/zonefloat/img/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://rockyway.github.io/zonefloat/">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="sky" id="sky">
+  <header class="bar wrap">
+    <a class="brand" href="#top"><img src="img/logo.png" width="32" height="32" alt="">ZoneFloat</a>
+    <a href="https://github.com/rockyway/zonefloat">Source on GitHub</a>
+  </header>
+
+  <main class="hero wrap" id="top">
+    <h1>Is it too late to call
+      <span class="pick"><select id="city" aria-label="City">
+        <option value="Europe/London">London</option>
+        <option value="America/New_York">New York</option>
+        <option value="America/Los_Angeles">San Francisco</option>
+        <option value="America/Sao_Paulo">São Paulo</option>
+        <option value="Asia/Dubai">Dubai</option>
+        <option value="Asia/Kolkata">Mumbai</option>
+        <option value="Asia/Ho_Chi_Minh">Saigon</option>
+        <option value="Asia/Singapore">Singapore</option>
+        <option value="Asia/Tokyo">Tokyo</option>
+        <option value="Australia/Sydney">Sydney</option>
+      </select></span>?</h1>
+    <p class="answer" id="answer" aria-live="polite">ZoneFloat keeps the answer on your desktop.</p>
+
+    <div class="widget" id="widget" role="img" aria-label="ZoneFloat showing the current time in five cities"></div>
+
+    <p class="pitch">ZoneFloat puts the time in every city you work with into one small widget, above your other windows.</p>
+    <p class="get">
+      <a class="button" href="https://github.com/rockyway/zonefloat/releases/latest/download/PMTLabs.ZoneFloat-win.msi">Download for Windows</a>
+      <span>Free, 21 MB, updates itself</span>
+    </p>
+  </main>
+</div>
+
+<section class="wrap faces">
+  <h2>Give every city its own face</h2>
+  <p>Tell Tokyo from New York without reading the label. There are nine analog faces and eight colors, or you can keep it digital.</p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="img/analog-aged-dark.webp">
+    <img src="img/analog-aged-light.webp" width="1012" height="376" alt="Four aged analog clocks: a yellowed Vintage dial, a cracked Antique pocket watch, Scratched steel and green Patina on bronze">
+  </picture>
+  <picture class="second">
+    <source media="(prefers-color-scheme: dark)" srcset="img/analog-modern-dark.webp">
+    <img src="img/analog-modern-light.webp" width="1061" height="315" loading="lazy" alt="Five modern analog clocks with colored rims: Classic, Roman, Numerals, Minimal and Railway">
+  </picture>
+</section>
+
+<section class="wrap split">
+  <div>
+    <h2>Type a city, press Enter</h2>
+    <p>Almost 65,000 cities are built in. Search also understands countries, regions and older names, so “japan”, “london canada” and “saigon” all find the right place.</p>
+    <p>You never have to look up a UTC offset, and daylight saving time is handled for you.</p>
+  </div>
+  <img src="img/add-clock-dark.webp" width="720" height="765" loading="lazy" alt="Typing lon lists London, Long Beach and other cities, each with its current time">
+</section>
+
+<section class="wrap split flip">
+  <div>
+    <h2>Know who is awake, and what day it is</h2>
+    <p>Each clock shows a sun or a moon. Mark the city you’re in, and the others say “Yesterday” or “Tomorrow” compared with you.</p>
+    <p>That still works when you’re on a remote PC that is set to somebody else’s time zone.</p>
+  </div>
+  <img class="tall" src="img/digital-vertical-dark.webp" width="237" height="637" loading="lazy" alt="Five clocks in a column. Saigon is marked as your location; New York and San Francisco say Yesterday">
+</section>
+
+<section class="wrap">
+  <h2>It stays out of the way</h2>
+  <dl class="facts">
+    <div><dt>Memory</dt><dd>About 5 to 10 MB in Task Manager with a handful of clocks</dd></div>
+    <div><dt>Processor</dt><dd>Less than 1% of one core, even showing seconds</dd></div>
+    <div><dt>Network</dt><dd>Asks GitHub for a new version at startup and once a day, which you can turn off. Nothing else, and no account, ads or tracking</dd></div>
+    <div><dt>Setup</dt><dd>A normal Windows installer, just for you. No administrator rights</dd></div>
+    <div><dt>Windows</dt><dd>Built for 64-bit Windows 10 (22H2) and 11. Tested on Windows 11 so far</dd></div>
+    <div><dt>License</dt><dd>MIT. The code is on <a href="https://github.com/rockyway/zonefloat">GitHub</a>, and the app is signed by PMT Labs LLC</dd></div>
+  </dl>
+</section>
+
+<section class="last">
+  <div class="wrap">
+    <h2>Stop counting hours on your fingers</h2>
+    <p class="get">
+      <a class="button" href="https://github.com/rockyway/zonefloat/releases/latest/download/PMTLabs.ZoneFloat-win.msi">Download for Windows</a>
+      <a href="https://github.com/rockyway/zonefloat#readme">Read the guide</a>
+    </p>
+  </div>
+</section>
+
+<footer class="wrap">
+  <p>City data in the app © <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0. This page has no cookies or trackers.</p>
+</footer>
+
+<script src="clocks.js"></script>
+</body>
+</html>
