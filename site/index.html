@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ZoneFloat: world clocks that float on your Windows desktop</title>
-<meta name="description" content="See the time in every city you work with, in a small widget above your other windows. Free and open source for Windows 10 and 11.">
+<title>ZoneFloat: a world clock widget for your Windows desktop</title>
+<meta name="description" content="Show several time zones on your Windows desktop. ZoneFloat is a small world clock widget that stays above your other windows. Free and open source.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Is it too late to call London?">
 <meta property="og:description" content="ZoneFloat keeps the time in every city you work with on your Windows desktop. Free and open source.">
@@ -15,6 +15,25 @@
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "ZoneFloat",
+  "description": "A world clock widget that shows the time in several cities above your other windows.",
+  "url": "https://rockyway.github.io/zonefloat/",
+  "image": "https://rockyway.github.io/zonefloat/img/social.png",
+  "screenshot": "https://rockyway.github.io/zonefloat/img/analog-modern-dark.webp",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows 10, Windows 11",
+  "downloadUrl": "https://github.com/rockyway/zonefloat/releases/latest/download/PMTLabs.ZoneFloat-win.msi",
+  "releaseNotes": "https://github.com/rockyway/zonefloat/releases",
+  "license": "https://github.com/rockyway/zonefloat/blob/main/LICENSE",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "PMT Labs LLC" }
+}
+</script>
 </head>
 <body>
 
@@ -100,6 +119,26 @@
     <div><dt>Windows</dt><dd>Built for 64-bit Windows 10 (22H2) and 11. Tested on Windows 11 so far</dd></div>
     <div><dt>License</dt><dd>MIT. The code is on <a href="https://github.com/rockyway/zonefloat">GitHub</a>, and the app is signed by PMT Labs LLC</dd></div>
   </dl>
+</section>
+
+<section class="wrap">
+  <h2>Questions</h2>
+  <div class="faq">
+    <h3>How do I show several time zones on my Windows 11 desktop?</h3>
+    <p>Install ZoneFloat, press + on the widget, type a city and press Enter. Repeat for every city you need. The clocks stay on your desktop until you hide them.</p>
+    <h3>Can’t Windows already show more than one clock?</h3>
+    <p>Yes, Windows can add two more clocks, but you have to point at or open the taskbar clock to see them. ZoneFloat shows as many as you like, all the time.</p>
+    <h3>Do the clocks stay on top of other windows?</h3>
+    <p>Yes, unless you turn that off. You can make them see-through, so you can still read what’s behind them.</p>
+    <h3>Does it handle daylight saving time?</h3>
+    <p>Yes. It uses the time zone rules built into Windows, so each clock changes when that city’s time does.</p>
+    <h3>Can I see the UTC offset of each city?</h3>
+    <p>Yes. Show it beside the name, as in “Saigon (UTC+7)”, or on a line of its own.</p>
+    <h3>Does it work offline?</h3>
+    <p>Yes. The clocks and the city search need no connection. Only the update check does.</p>
+    <h3>Is it really free?</h3>
+    <p>Yes. ZoneFloat is open source under the MIT License, with no ads, account or paid version.</p>
+  </div>
 </section>
 
 <section class="last">
