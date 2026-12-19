@@ -4,7 +4,7 @@ using ZoneFloat.Models;
 
 namespace ZoneFloat.Services;
 
-/// <summary>Chimes on every full hour of the main clock, or of the computer's own time when there is none.</summary>
+/// <summary>Chimes on every full hour, and optionally every quarter, of the main clock, or of the computer's own time when there is none.</summary>
 /// <param name="playingChanged">Called when a chime starts and when it ends or is stopped.</param>
 internal sealed partial class ChimeService(Func<AppSettings> settings, Action playingChanged)
 {
@@ -37,7 +37,7 @@ internal sealed partial class ChimeService(Func<AppSettings> settings, Action pl
         else _timer.Stop();
     }
 
-    public void PlayNow() => Play(TimeZoneInfo.ConvertTime(ClockService.UtcNow, Zone(settings())).Hour);
+    public void PlayNow() => Play(TimeZoneInfo.ConvertTime(ClockService.UtcNow, Zone(settings())).Hour, 0);
 
     public void Stop()
     {
@@ -64,15 +64,15 @@ internal sealed partial class ChimeService(Func<AppSettings> settings, Action pl
         {
             _chimed = _next;
             var s = settings();
-            var hour = TimeZoneInfo.ConvertTime(_next, Zone(s)).Hour;
-            if (!IsQuiet(s, hour)) Play(hour);
+            var local = TimeZoneInfo.ConvertTime(_next, Zone(s));
+            if (!IsQuiet(s, local.Hour)) Play(local.Hour, local.Minute / 15 % 4);
         }
         Schedule(now);
     }
 
     private void Schedule(DateTimeOffset now)
     {
-        _next = NextHour(now, Zone(settings()));
+        _next = NextChime(now, Zone(settings()), settings().ChimeQuarters);
         // Looks again every minute, in case the computer slept or its clock or time zone changed.
         var wait = _next - now + TimeSpan.FromMilliseconds(5);
         _timer.Stop();
@@ -80,7 +80,8 @@ internal sealed partial class ChimeService(Func<AppSettings> settings, Action pl
         _timer.Start();
     }
 
-    private async void Play(int hour)
+    /// <param name="quarter">0 on the hour, otherwise 1 to 3 for a quarter past, half past and a quarter to.</param>
+    private async void Play(int hour, int quarter)
     {
         Silence();
         var play = _plays;
@@ -90,12 +91,13 @@ internal sealed partial class ChimeService(Func<AppSettings> settings, Action pl
             playingChanged();
         }
         var (strikes, volume) = (Strikes(hour), settings().ChimeVolume);
-        var sound = await Task.Run(() => ChimeSound.Render(strikes, volume));
+        var length = quarter == 0 ? ChimeSound.Duration(strikes) : ChimeSound.QuarterDuration(quarter);
+        var sound = await Task.Run(() => quarter == 0 ? ChimeSound.Render(strikes, volume) : ChimeSound.RenderQuarter(quarter, volume));
         if (play != _plays) return;
         // Windows reads the sound from this memory while it plays, so it must stay put until then.
         _sound = GCHandle.Alloc(sound, GCHandleType.Pinned);
         PlaySound(_sound.AddrOfPinnedObject(), 0, Async | NoDefault | FromMemory);
-        _end.Interval = TimeSpan.FromSeconds(ChimeSound.Duration(strikes) + 1);
+        _end.Interval = TimeSpan.FromSeconds(length + 1);
         _end.Start();
     }
 
@@ -105,6 +107,13 @@ internal sealed partial class ChimeService(Func<AppSettings> settings, Action pl
     /// <summary>The next full hour on that zone's clock, which is not a full hour UTC in places like India.</summary>
     internal static DateTimeOffset NextHour(DateTimeOffset now, TimeZoneInfo zone) =>
         now.AddTicks(TimeSpan.TicksPerHour - TimeZoneInfo.ConvertTime(now, zone).Ticks % TimeSpan.TicksPerHour);
+
+    /// <summary>The next quarter of an hour on that zone's clock (Kathmandu is 45 minutes off UTC).</summary>
+    internal static DateTimeOffset NextQuarter(DateTimeOffset now, TimeZoneInfo zone) =>
+        now.AddTicks(TimeSpan.TicksPerHour / 4 - TimeZoneInfo.ConvertTime(now, zone).Ticks % (TimeSpan.TicksPerHour / 4));
+
+    private static DateTimeOffset NextChime(DateTimeOffset now, TimeZoneInfo zone, bool quarters) =>
+        quarters ? NextQuarter(now, zone) : NextHour(now, zone);
 
     internal static bool IsDue(DateTimeOffset hour, DateTimeOffset now) => now >= hour && now - hour <= MaxLate;
 

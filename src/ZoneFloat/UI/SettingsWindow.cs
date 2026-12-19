@@ -96,6 +96,8 @@ internal sealed class SettingsWindow : Window
                 UpdateStatus(),
                 Heading("Chime"),
                 ChimeToggle(),
+                Toggle("Also chime every quarter hour", S.ChimeQuarters, v => S.ChimeQuarters = v,
+                    "Plays the shorter Westminster quarter melody at a quarter past, half past and a quarter to, with no hour strikes."),
                 Range("Volume", 0, 1, S.ChimeVolume, v => $"{v * 100:0}%", v => S.ChimeVolume = Math.Round(v, 2)),
                 Toggle("Quiet hours", S.QuietHours, v => S.QuietHours = v, "No chime at night, or whenever you choose below."),
                 Dropdown("Quiet from", Hours(), S.QuietFrom, i => S.QuietFrom = i),

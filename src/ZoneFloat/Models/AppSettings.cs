@@ -64,6 +64,9 @@ internal sealed class AppSettings
     public bool Chime { get; set; }
     public double ChimeVolume { get; set; } = 0.5;
 
+    /// <summary>Also plays the shorter Westminster melody at a quarter past, half past and a quarter to. Needs <see cref="Chime"/>.</summary>
+    public bool ChimeQuarters { get; set; }
+
     /// <summary>No chime from <see cref="QuietFrom"/> up to, but not including, <see cref="QuietUntil"/>.</summary>
     public bool QuietHours { get; set; } = true;
     public int QuietFrom { get; set; } = 22;

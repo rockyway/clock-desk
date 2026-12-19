@@ -76,7 +76,8 @@ don't fit across your screen, they wrap onto another row.
 
 Turn on **Chime every hour** in Settings, under Behavior, or from the tray icon. ZoneFloat then plays the Westminster
 melody and strikes the hour, like an old wall clock: three ping-pongs at three o'clock. It follows the city marked
-**I am here** and stays quiet from 22:00 to 07:00, unless you choose other hours.
+**I am here**. Turn on **Also chime every quarter hour** for the shorter Westminster tune at a quarter past, half past
+and a quarter to. It stays quiet from 22:00 to 07:00, unless you choose other hours.
 
 In a meeting? While it plays, press **Ctrl+Alt+S** in any app, or the mute button on the widget. The next hour chimes as
 usual.

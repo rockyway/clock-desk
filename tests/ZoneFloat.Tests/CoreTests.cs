@@ -271,6 +271,30 @@ public class ChimeTests
         Assert.Equal(Utc(next), ChimeService.NextHour(Utc(now), ClockService.FindZone(zone)!));
 
     [Theory]
+    [InlineData("Etc/UTC", "2026-07-15T14:59:59", "2026-07-15T15:00:00")]
+    [InlineData("Etc/UTC", "2026-07-15T15:00:00", "2026-07-15T15:15:00")]
+    [InlineData("Etc/UTC", "2026-07-15T15:44:00", "2026-07-15T15:45:00")]
+    [InlineData("Asia/Kathmandu", "2026-12-31T18:00:00", "2026-12-31T18:15:00")]
+    public void Finds_the_next_quarter_of_the_zone(string zone, string now, string next) =>
+        Assert.Equal(Utc(next), ChimeService.NextQuarter(Utc(now), ClockService.FindZone(zone)!));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Quarter_chime_is_melody_only_and_ends_silent(int quarter)
+    {
+        var wav = ChimeSound.RenderQuarter(quarter, 1);
+        var samples = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, short>(wav.AsSpan(44)).ToArray();
+        Assert.Equal((int)(ChimeSound.QuarterDuration(quarter) * ChimeSound.SampleRate), samples.Length);
+        Assert.Equal(0, samples[^1]);
+        Assert.True(ChimeSound.QuarterDuration(quarter) < ChimeSound.Duration(1));
+    }
+
+    [Fact]
+    public void Quarter_chimes_are_off_by_default() => Assert.False(new AppSettings().ChimeQuarters);
+
+    [Theory]
     [InlineData("2026-07-15T02:59:59", false)]
     [InlineData("2026-07-15T03:00:00", true)]
     [InlineData("2026-07-15T03:00:05", true)]

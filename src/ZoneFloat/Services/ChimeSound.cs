@@ -1,6 +1,6 @@
 namespace ZoneFloat.Services;
 
-/// <summary>Synthesizes a mechanical wall clock: the Westminster hour melody, then one ping-pong per hour.</summary>
+/// <summary>Synthesizes a mechanical wall clock: the Westminster melody, and on the hour one ping-pong per hour.</summary>
 internal static class ChimeSound
 {
     public const int SampleRate = 44100;
@@ -8,13 +8,20 @@ internal static class ChimeSound
     private const double NoteGap = 0.8, PhraseLength = 5, PongDelay = 0.42, Tail = 6;
     private const double G3 = 196.00, C4 = 261.63, D4 = 293.66, E4 = 329.63;
 
-    private static readonly double[][] Melody =
+    /// <summary>The five phrases of the Westminster chime. The hour plays 2 to 5, the quarters pick from all five.</summary>
+    private static readonly double[][] Phrases =
     [
+        [E4, D4, C4, G3],
         [C4, E4, D4, G3],
         [C4, D4, E4, C4],
         [E4, C4, D4, G3],
         [G3, D4, E4, C4],
     ];
+
+    private static readonly int[] HourPhrases = [1, 2, 3, 4];
+
+    /// <summary>Which phrases sound at a quarter past (1), half past (2) and a quarter to (3).</summary>
+    private static readonly int[][] QuarterPhrases = [[0], [1, 2], [3, 4, 0]];
 
     /// <summary>Overtones of a struck rod: pitch ratio, loudness and fade time in seconds. High ones die first.</summary>
     private static readonly (double Ratio, double Level, double Fade)[] Partials =
@@ -26,13 +33,32 @@ internal static class ChimeSound
     /// <summary>How long the sound lasts, in seconds.</summary>
     public static double Duration(int strikes) => StrikesStart + (strikes - 1) * StrikeGap + PongDelay + Tail;
 
+    /// <summary>How long a quarter-hour chime lasts, in seconds.</summary>
+    public static double QuarterDuration(int quarter) =>
+        (QuarterPhrases[quarter - 1].Length - 1) * PhraseLength + 3 * NoteGap + 4;
+
+    /// <param name="quarter">1 for a quarter past, 2 for half past, 3 for a quarter to.</param>
+    /// <returns>A complete 16-bit mono WAV file: the melody only, with no hour strikes.</returns>
+    public static byte[] RenderQuarter(int quarter, double volume)
+    {
+        var mix = new float[(int)(QuarterDuration(quarter) * SampleRate)];
+        PlayMelody(mix, QuarterPhrases[quarter - 1]);
+        AddCase(mix);
+        return ToWav(mix, volume);
+    }
+
+    private static void PlayMelody(float[] mix, int[] phrases)
+    {
+        for (var p = 0; p < phrases.Length; p++)
+            for (var n = 0; n < 4; n++)
+                Strike(mix, p * PhraseLength + n * NoteGap, Phrases[phrases[p]][n], 1);
+    }
+
     /// <returns>A complete 16-bit mono WAV file.</returns>
     public static byte[] Render(int strikes, double volume)
     {
         var mix = new float[(int)(Duration(strikes) * SampleRate)];
-        for (var p = 0; p < Melody.Length; p++)
-            for (var n = 0; n < Melody[p].Length; n++)
-                Strike(mix, p * PhraseLength + n * NoteGap, Melody[p][n], 1);
+        PlayMelody(mix, HourPhrases);
         for (var i = 0; i < strikes; i++)
         {
             var at = StrikesStart + i * StrikeGap;
